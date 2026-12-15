@@ -8,44 +8,44 @@
 // CONDITIONS OF ANY KIND, either express or implied. See the License for the
 // specific language governing permissions and limitations under the License.
 //
-// File: gr_heep_peripherals.sv
+// File: heepmatch_peripherals.sv
 // Author(s):
 //   Luigi Giuffrida, Iñigo Díez de Ulzurrun
 // Date: 08/11/2024
-// Description: Template for the GR-heep peripherals module
+// Description: Template for the HEEPMATCH peripherals module
 
 <%
-    gr_heep = xheep.get_extension("gr-heep")
+    heepmatch = xheep.get_extension("heepmatch")
     xif = xheep.xif()
     cpu = xheep.cpu()
     dma = xheep.get_base_peripheral_domain().get_peripheral("dma")
-    hw_fifo = (dma._hw_fifo_mode == 1) and (len(gr_heep["hw_fifo_channels"])>0)
+    hw_fifo = (dma._hw_fifo_mode == 1) and (len(heepmatch["hw_fifo_channels"])>0)
 %>
 
-module gr_heep_peripherals 
+module heepmatch_peripherals 
 (
     input logic clk_i,
-    input logic rst_ni${'' if ((gr_heep["xbar_nmasters"] + gr_heep["xbar_nslaves"] + gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
+    input logic rst_ni${'' if ((heepmatch["xbar_nmasters"] + heepmatch["xbar_nslaves"] + heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
     
-    % if (gr_heep["xbar_nmasters"] > 0):
+    % if (heepmatch["xbar_nmasters"] > 0):
         // External peripherals master ports
-        output xheep_obi_pkg::xheep_obi_req_t  [gr_heep_pkg::ExtXbarNMasterRnd-1:0] gr_heep_master_req_o,
-        input xheep_obi_pkg::xheep_obi_rsp_t [gr_heep_pkg::ExtXbarNMasterRnd-1:0] gr_heep_master_resp_i${'' if ((gr_heep["xbar_nslaves"] + gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (xif is None)) else ','}
+        output xheep_obi_pkg::xheep_obi_req_t  [heepmatch_pkg::ExtXbarNMasterRnd-1:0] heepmatch_master_req_o,
+        input xheep_obi_pkg::xheep_obi_rsp_t [heepmatch_pkg::ExtXbarNMasterRnd-1:0] heepmatch_master_resp_i${'' if ((heepmatch["xbar_nslaves"] + heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (xif is None)) else ','}
     % endif
-    % if (gr_heep["xbar_nslaves"] > 0):
+    % if (heepmatch["xbar_nslaves"] > 0):
         // External peripherals slave ports
-        input xheep_obi_pkg::xheep_obi_req_t  [gr_heep_pkg::ExtXbarNSlaveRnd-1:0] gr_heep_slave_req_i,
-        output xheep_obi_pkg::xheep_obi_rsp_t [gr_heep_pkg::ExtXbarNSlaveRnd-1:0] gr_heep_slave_resp_o${'' if ((gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (xif is None)) else ','}
+        input xheep_obi_pkg::xheep_obi_req_t  [heepmatch_pkg::ExtXbarNSlaveRnd-1:0] heepmatch_slave_req_i,
+        output xheep_obi_pkg::xheep_obi_rsp_t [heepmatch_pkg::ExtXbarNSlaveRnd-1:0] heepmatch_slave_resp_o${'' if ((heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (xif is None)) else ','}
     % endif
-    % if (gr_heep["periph_nslaves"] > 0):
+    % if (heepmatch["periph_nslaves"] > 0):
         // External peripherals configuration ports
-        input xheep_reg_pkg::xheep_reg_req_t gr_heep_peripheral_req_i,
-        output xheep_reg_pkg::xheep_reg_rsp_t gr_heep_peripheral_rsp_o${'' if ((gr_heep["ext_interrupts"] == 0) and (xif is None)) else ','}
+        input xheep_reg_pkg::xheep_reg_req_t heepmatch_peripheral_req_i,
+        output xheep_reg_pkg::xheep_reg_rsp_t heepmatch_peripheral_rsp_o${'' if ((heepmatch["ext_interrupts"] == 0) and (xif is None)) else ','}
     % endif
-    % if (gr_heep["ext_interrupts"] > 0):
+    % if (heepmatch["ext_interrupts"] > 0):
         // External peripherals interrupt ports
-        output logic [gr_heep_pkg::ExtInterrupts-1:0] gr_heep_peripheral_vec_int_o,
-        output logic     gr_heep_peripheral_int_o${'' if (not hw_fifo) and (xif is None) else ','}
+        output logic [heepmatch_pkg::ExtInterrupts-1:0] heepmatch_peripheral_vec_int_o,
+        output logic     heepmatch_peripheral_int_o${'' if (not hw_fifo) and (xif is None) else ','}
     % endif
     % if (hw_fifo):
         input xheep_fifo_pkg::xheep_fifo_req_t [core_v_mini_mcu_pkg::DMA_CH_NUM-1:0] hw_fifo_req_i,
@@ -129,67 +129,67 @@ module gr_heep_peripherals
 
   % if (hw_fifo):
     % for i in range(dma._num_channels):
-        % if i not in gr_heep["hw_fifo_channels"]:
+        % if i not in heepmatch["hw_fifo_channels"]:
             assign hw_fifo_rsp_o[${i}]  = '0;
             assign hw_fifo_done_o[${i}] = '0;
         % endif
     % endfor
   % endif
 
-  % if (gr_heep["ext_interrupts"] > 0):
-    logic [gr_heep_pkg::ExtInterrupts-1:0] gr_heep_peripheral_vec_int;
-    assign gr_heep_peripheral_vec_int_o = gr_heep_peripheral_vec_int;
-    assign gr_heep_peripheral_int_o = |gr_heep_peripheral_vec_int;
+  % if (heepmatch["ext_interrupts"] > 0):
+    logic [heepmatch_pkg::ExtInterrupts-1:0] heepmatch_peripheral_vec_int;
+    assign heepmatch_peripheral_vec_int_o = heepmatch_peripheral_vec_int;
+    assign heepmatch_peripheral_int_o = |heepmatch_peripheral_vec_int;
   % endif
 
-  % if (gr_heep["periph_nslaves"] > 0):
-    xheep_reg_pkg::xheep_reg_req_t [gr_heep_pkg::ExtPeriphNSlaveRnd-1:0] gr_heep_peripheral_req;
-    xheep_reg_pkg::xheep_reg_rsp_t [gr_heep_pkg::ExtPeriphNSlaveRnd-1:0] gr_heep_peripheral_rsp;
+  % if (heepmatch["periph_nslaves"] > 0):
+    xheep_reg_pkg::xheep_reg_req_t [heepmatch_pkg::ExtPeriphNSlaveRnd-1:0] heepmatch_peripheral_req;
+    xheep_reg_pkg::xheep_reg_rsp_t [heepmatch_pkg::ExtPeriphNSlaveRnd-1:0] heepmatch_peripheral_rsp;
 
-    logic [gr_heep_pkg::LogExtPeriphNSlave-1:0] ext_periph_select;
+    logic [heepmatch_pkg::LogExtPeriphNSlave-1:0] ext_periph_select;
 
     // External bus for register interfaces
     addr_decode #(
-        .NoIndices(gr_heep_pkg::ExtPeriphNSlave),
-        .NoRules(gr_heep_pkg::ExtPeriphNSlave),
+        .NoIndices(heepmatch_pkg::ExtPeriphNSlave),
+        .NoRules(heepmatch_pkg::ExtPeriphNSlave),
         .addr_t(logic [31:0]),
         .rule_t(addr_map_rule_pkg::addr_map_rule_t)
-    ) addr_decode_gr_heep_ext_periph_i (
-        .addr_i(gr_heep_peripheral_req_i.addr),
-        .addr_map_i(gr_heep_pkg::ExtPeriphAddrRules),
+    ) addr_decode_heepmatch_ext_periph_i (
+        .addr_i(heepmatch_peripheral_req_i.addr),
+        .addr_map_i(heepmatch_pkg::ExtPeriphAddrRules),
         .idx_o(ext_periph_select),
         .dec_valid_o(),
         .dec_error_o(),
         .en_default_idx_i(1'b1),
-        .default_idx_i(gr_heep_pkg::LogExtPeriphNSlave'(gr_heep_pkg::ExtPeriphDefaultIdx))
+        .default_idx_i(heepmatch_pkg::LogExtPeriphNSlave'(heepmatch_pkg::ExtPeriphDefaultIdx))
     );
 
     reg_demux #(
-        .NoPorts(gr_heep_pkg::ExtPeriphNSlaveRnd),
+        .NoPorts(heepmatch_pkg::ExtPeriphNSlaveRnd),
         .req_t  (xheep_reg_pkg::xheep_reg_req_t),
         .rsp_t  (xheep_reg_pkg::xheep_reg_rsp_t)
     ) reg_demux_i (
         .clk_i,
         .rst_ni,
         .in_select_i(ext_periph_select),
-        .in_req_i(gr_heep_peripheral_req_i),
-        .in_rsp_o(gr_heep_peripheral_rsp_o),
-        .out_req_o(gr_heep_peripheral_req),
-        .out_rsp_i(gr_heep_peripheral_rsp)
+        .in_req_i(heepmatch_peripheral_req_i),
+        .in_rsp_o(heepmatch_peripheral_rsp_o),
+        .out_req_o(heepmatch_peripheral_req),
+        .out_rsp_i(heepmatch_peripheral_rsp)
     );
 
     // Instantiate here the external peripherals
-    % for a_slave in gr_heep["peripherals"]:
+    % for a_slave in heepmatch["peripherals"]:
         // % if (a_slave['name'] == "TestIp"):
         //   // Test IP
         //   test_ip test_ip_i (
         //       .clk_i,
         //       .rst_ni(rst_ni),
-        //       .reg_req_i(gr_heep_peripheral_req[gr_heep_pkg::TestIpPeriphIdx]),
-        //       .reg_rsp_o(gr_heep_peripheral_rsp[gr_heep_pkg::TestIpPeriphIdx]),
-        //       .read_req_i(gr_heep_slave_req_i[gr_heep_pkg::TestIpIdx]),
-        //       .read_resp_o(gr_heep_slave_resp_o[gr_heep_pkg::TestIpIdx]),
-        //       .gr_heep_peripheral_vec_int[0]
+        //       .reg_req_i(heepmatch_peripheral_req[heepmatch_pkg::TestIpPeriphIdx]),
+        //       .reg_rsp_o(heepmatch_peripheral_rsp[heepmatch_pkg::TestIpPeriphIdx]),
+        //       .read_req_i(heepmatch_slave_req_i[heepmatch_pkg::TestIpIdx]),
+        //       .read_resp_o(heepmatch_slave_resp_o[heepmatch_pkg::TestIpIdx]),
+        //       .heepmatch_peripheral_vec_int[0]
         //   );
         // % endif
     % endfor

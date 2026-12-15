@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 #
 # Author: Michele Caon, Luigi Giuffrida, Daniel Vázquez, David Mallasén
-# Description: Top-level makefile for GR-HEEP
+# Description: Top-level makefile for HEEPMATCH
 
 # Global configuration
 ROOT_DIR		:= $(realpath .)
@@ -11,7 +11,7 @@ X_HEEP_DIR 		:= $(ROOT_DIR)/hw/vendor/x-heep
 BUILD_DIR 		:= build
 SW_BUILD_DIR	:= sw/build
 
-FUSESOC_BUILD_DIR = $(shell find $(BUILD_DIR) -maxdepth 1 -type d -name 'x-heep_systems_gr-heep_*' 2>/dev/null | sort -V | head -n 1)
+FUSESOC_BUILD_DIR = $(shell find $(BUILD_DIR) -maxdepth 1 -type d -name 'x-heep_systems_heepmatch_*' 2>/dev/null | sort -V | head -n 1)
 VERILATOR_DIR     = $(FUSESOC_BUILD_DIR)/sim-verilator
 QUESTASIM_DIR     = $(FUSESOC_BUILD_DIR)/sim-modelsim
 
@@ -32,8 +32,8 @@ TARGET ?= asic
 
 # X-HEEP mcu-gen configuration
 X_HEEP_CFG  		?= $(ROOT_DIR)/config/mcu-gen-config.py
-PADS_CFG_ASIC		?= $(ROOT_DIR)/config/gr-heep_pad_cfg.py
-PADS_CFG_FPGA		?= $(ROOT_DIR)/config/gr-heep_pad_cfg.py  # Currently the same as ASIC, but can be different if needed in the future
+PADS_CFG_ASIC		?= $(ROOT_DIR)/config/heepmatch_pad_cfg.py
+PADS_CFG_FPGA		?= $(ROOT_DIR)/config/heepmatch_pad_cfg.py  # Currently the same as ASIC, but can be different if needed in the future
 EXTERNAL_DOMAINS	:= 0 # TO BE UPDATED according to the number of external domains. FIXME: move to mcu-gen
 
 # Application spacific makefile
@@ -49,11 +49,11 @@ else
 endif
 
 # Verilog format and linting variables
-RTL_FILES := $(wildcard hw/gr-heep/*.sv)
-# GR-HEEP templated files
+RTL_FILES := $(wildcard hw/heepmatch/*.sv)
+# HEEPMATCH templated files
 # Collects all .tpl files in the project excluding certain directories
-GR_HEEP_GEN_TPLS := $(shell find . \( -path './hw/vendor' -o -path './hw/fpga' -o -path './sw/device' -o -path './sw/linker' \) -prune -o -name '*.tpl' -print)
-EXTERNAL_MCU_GEN_TEMPLATES = $(addprefix $(HEEP_REL_PATH)/,$(GR_HEEP_GEN_TPLS))
+HEEPMATCH_GEN_TPLS := $(shell find . \( -path './hw/vendor' -o -path './hw/fpga' -o -path './sw/device' -o -path './sw/linker' \) -prune -o -name '*.tpl' -print)
+EXTERNAL_MCU_GEN_TEMPLATES = $(addprefix $(HEEP_REL_PATH)/,$(HEEPMATCH_GEN_TPLS))
 
 # Testing flags
 # Optional TEST_FLAGS options are '--compile-only'
@@ -82,8 +82,16 @@ format-python:
 	$(PYTHON) -m black config
 	$(PYTHON) -m black test
 
-.PHONY: app
-app: $(POLHEEPO_GEN_LOCK) | $(BUILD_DIR)/sw/app/
+# Build/sim steps write their full output to build/logs/<step>.log and print a
+# short summary (see scripts/logrun.sh). Use VERBOSE=1 to also stream the full output.
+LOGRUN   := $(ROOT_DIR)/scripts/logrun.sh
+UART_LOG  = $(VERILATOR_DIR)/uart0.log
+
+.PHONY: app _app
+app:
+	@$(LOGRUN) app $(MAKE) --no-print-directory _app
+
+_app: $(POLHEEPO_GEN_LOCK) | $(BUILD_DIR)/sw/app/
 ifneq ($(APP_MAKE),)
 	@echo "### Calling application-specific makefile '$(APP_MAKE)'..."
 	$(MAKE) -C $(dir $(APP_MAKE)) APP_PARAMS="$(APP_PARAMS)"
@@ -94,8 +102,11 @@ endif
 ## @section RTL & SW generation
 
 ## Generate X-HEEP MCU files
-.PHONY: mcu-gen
-mcu-gen: | $(BUILD_DIR)/
+.PHONY: mcu-gen _mcu-gen
+mcu-gen:
+	@$(LOGRUN) mcu-gen $(MAKE) --no-print-directory _mcu-gen
+
+_mcu-gen: | $(BUILD_DIR)/
 	@echo "### Building X-HEEP MCU for '$(TARGET)'..."
 	$(MAKE) -f $(XHEEP_MAKE) mcu-gen \
 		X_HEEP_CFG=$(realpath $(X_HEEP_CFG)) \
@@ -103,30 +114,31 @@ mcu-gen: | $(BUILD_DIR)/
 		EXTERNAL_DOMAINS=$(EXTERNAL_DOMAINS) \
 		EXTERNAL_MCU_GEN_TEMPLATES="$(EXTERNAL_MCU_GEN_TEMPLATES)"
 	$(MAKE) verible
-	@echo "✅ DONE! X-HEEP MCU and GR-HEEP generated successfully"
+	@echo "✅ DONE! X-HEEP MCU and HEEPMATCH generated successfully"
 
 ## @section Verilator
 
 ## Verilator simulation with C++
 .PHONY: verilator-build
 verilator-build:
-	$(FUSESOC) --cores-root . run --no-export --target=sim --tool=verilator $(FUSESOC_FLAGS) \
-		--build x-heep:systems:gr-heep $(FUSESOC_PARAM) 2>&1 | tee buildsim.log
+	@$(LOGRUN) verilator-build \
+		$(FUSESOC) --cores-root . run --no-export --target=sim --tool=verilator $(FUSESOC_FLAGS) \
+		--build x-heep:systems:heepmatch $(FUSESOC_PARAM)
 
 ## First builds the app and then uses Verilator to simulate the HW model and run the FW
 .PHONY: verilator-run-app
 verilator-run-app:
-	$(MAKE) app
-	$(FUSESOC) --cores-root . run --no-export --target=sim --tool=verilator $(FUSESOC_FLAGS) \
-		--run x-heep:systems:gr-heep $(FUSESOC_PARAM) \
-		--run_options="+firmware=../../../sw/build/main.hex $(SIM_ARGS)"
+	@$(MAKE) --no-print-directory app
+	@$(MAKE) --no-print-directory verilator-run
 
 ## Launches the RTL simulation with the compiled firmware (`app` target) using
 ## the C++ Verilator model previously built (`verilator-build` target).
 .PHONY: verilator-run
 verilator-run:
-	$(FUSESOC) --cores-root . run --no-export --target=sim --tool=verilator $(FUSESOC_FLAGS) \
-		--run x-heep:systems:gr-heep $(FUSESOC_PARAM) \
+	@rm -f $(UART_LOG)
+	@UART_LOG=$(UART_LOG) $(LOGRUN) verilator-run \
+		$(FUSESOC) --cores-root . run --no-export --target=sim --tool=verilator $(FUSESOC_FLAGS) \
+		--run x-heep:systems:heepmatch $(FUSESOC_PARAM) \
 		--run_options="+firmware=../../../sw/build/main.hex $(SIM_ARGS)"
 
 ## @section Questasim
@@ -135,7 +147,7 @@ verilator-run:
 .PHONY: questasim-build
 questasim-build:
 	$(FUSESOC) --cores-root . run --no-export --target=sim --tool=modelsim $(FUSESOC_FLAGS) \
-		--build x-heep:systems:gr-heep $(FUSESOC_PARAM) 2>&1 | tee buildsim.log
+		--build x-heep:systems:heepmatch $(FUSESOC_PARAM) 2>&1 | tee buildsim.log
 
 ## Questasim simulation with HDL optimized compilation
 .PHONY: questasim-build-opt
@@ -186,22 +198,22 @@ questasim-run-app-gui:
 ## @param FUSESOC_FLAGS=--flag=<flagname>
 vivado-fpga:
 	$(FUSESOC) --cores-root . run --no-export --target=$(FPGA_BOARD) $(FUSESOC_FLAGS) \
-		--build x-heep:systems:gr-heep $(FUSESOC_PARAM) 2>&1 | tee buildvivado.log
+		--build x-heep:systems:heepmatch $(FUSESOC_PARAM) 2>&1 | tee buildvivado.log
 
 ## Loads the generated bitstream into the FPGA
 ## @param FPGA_BOARD=pynq-z2,nexys-a7-100t,genesys2,aup-zu3,zcu102,zcu104
 vivado-fpga-pgm:
 	$(FUSESOC) --cores-root . run --no-export --target=$(FPGA_BOARD) $(FUSESOC_FLAGS) \
-		--run x-heep:systems:gr-heep $(FUSESOC_PARAM) 2>&1 | tee programfpga.log
+		--run x-heep:systems:heepmatch $(FUSESOC_PARAM) 2>&1 | tee programfpga.log
 
 ## @section Testing
 
-## Run GR-HEEP tests
+## Run HEEPMATCH tests
 .PHONY: test
 test: mcu-gen
 	$(RM) test/*.log
-	python test/gr_heep_test_apps.py $(TEST_FLAGS) 2>&1 | tee test/gr_heep_test_apps.log
-	@echo "You can also find the output in test/gr_heep_test_apps.log"
+	python test/heepmatch_test_apps.py $(TEST_FLAGS) 2>&1 | tee test/heepmatch_test_apps.log
+	@echo "You can also find the output in test/heepmatch_test_apps.log"
 
 ## @section Utilities
 

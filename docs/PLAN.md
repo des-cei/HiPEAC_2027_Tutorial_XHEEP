@@ -6,12 +6,14 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
 
 ## Phase 0 — Setup (Week 1)
 - [x] Create the tutorial repo: private under `des-cei` (`HiPEAC_2027_Tutorial_XHEEP`); git done manually / by Claude Code locally
-- [ ] Copy GR-HEEP in as the base, rename GR-HEEP references, check that the stock build + Verilator sim + hello_world run
+- [x] Copy GR-HEEP in as the base, rename GR-HEEP references, check that the stock build + Verilator sim + hello_world run
+      (SoC renamed `heepmatch`; `heepmatch_hello_world`: 22,502 cycles, exit 0, Verilator 5.040, 15 Dec)
 - [ ] Add MATCH as a submodule at `third_party/match` (pinned commit, recursive); build it and run the GAP9 example
 - [ ] Check whether MATCH can load a target from outside its package (`match_target/`); if not, write the first patch
 - [ ] Ask the EDA group: unreleased targets (e.g. pulp_open), recommended MATCH commit, who reviews the target code
 - [ ] Freeze the X-HEEP configuration: CPU, number/size of SRAM banks (one bank reserved for conv_acc), DMA, timer
-- [ ] Make targets write full logs to `build/logs/` and print short summaries (see "Working efficiently" in CLAUDE.md)
+- [x] Make targets write full logs to `build/logs/` and print short summaries (see "Working efficiently" in CLAUDE.md)
+      (`scripts/logrun.sh`, used by `mcu-gen`, `app`, `verilator-build`, `verilator-run`; `VERBOSE=1` streams; reuse it for MATCH targets)
 - [ ] After the first full build + sim + golden comparison: create the `sim-check` skill from the commands actually used
 
 ## Phase 1 — Model and golden data (Week 1)

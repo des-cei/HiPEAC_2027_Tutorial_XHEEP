@@ -97,7 +97,7 @@ module testharness #(
   assign boot_select = boot_select_i;
   assign exit_valid_o = exit_valid;
 
-  gr_heep gr_heep_i (
+  heepmatch heepmatch_i (
       .clk_i(clk),
       .rst_ni(rst_n),
       .boot_select_i(boot_select),
@@ -160,16 +160,16 @@ module testharness #(
       .i2c_sda_io(i2c_sda)
   );
 
-  assign exit_value_o[31:0] = gr_heep_i.exit_value[31:0];
+  assign exit_value_o[31:0] = heepmatch_i.exit_value[31:0];
 
   // Power switch emulation
   // ----------------------
   always_ff @(posedge clk_i) begin : blockName
     for (int unsigned i = 0; i <= SWITCH_ACK_LATENCY; i++) begin
       if (i == 0) begin
-        external_subsystem_powergate_switch_ack_n[0] <= gr_heep_i.external_subsystem_powergate_switch_n;
-        cpu_subsystem_powergate_switch_ack_n[0] <= gr_heep_i.cpu_subsystem_powergate_switch_n;
-        peripheral_subsystem_powergate_switch_ack_n[0] <= gr_heep_i.peripheral_subsystem_powergate_switch_n;
+        external_subsystem_powergate_switch_ack_n[0] <= heepmatch_i.external_subsystem_powergate_switch_n;
+        cpu_subsystem_powergate_switch_ack_n[0] <= heepmatch_i.cpu_subsystem_powergate_switch_n;
+        peripheral_subsystem_powergate_switch_ack_n[0] <= heepmatch_i.peripheral_subsystem_powergate_switch_n;
       end else begin
         external_subsystem_powergate_switch_ack_n[i] <= external_subsystem_powergate_switch_ack_n[i-1];
         cpu_subsystem_powergate_switch_ack_n[i] <= cpu_subsystem_powergate_switch_ack_n[i-1];
@@ -178,9 +178,9 @@ module testharness #(
     end
   end
 
-  assign gr_heep_i.external_subsystem_powergate_switch_ack_n = external_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
-  assign gr_heep_i.cpu_subsystem_powergate_switch_ack_n = cpu_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
-  assign gr_heep_i.peripheral_subsystem_powergate_switch_ack_n = peripheral_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
+  assign heepmatch_i.external_subsystem_powergate_switch_ack_n = external_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
+  assign heepmatch_i.cpu_subsystem_powergate_switch_ack_n = cpu_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
+  assign heepmatch_i.peripheral_subsystem_powergate_switch_ack_n = peripheral_subsystem_powergate_switch_ack_n[SWITCH_ACK_LATENCY];
 
   uartdpi #(
       .BAUD(CLK_FREQUENCY * 1000 / 20),  // close to maximum baud rate (/16)

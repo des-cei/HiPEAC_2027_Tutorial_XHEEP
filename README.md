@@ -1,53 +1,51 @@
-# GR-HEEP
+# HEEPing Up Edge AI — Hands-on 2.2: Connecting X-HEEP and MATCH
 
-GR-HEEP (General Repository for X-HEEP) is a template repository for building your own SoC on top of [X-HEEP](https://github.com/x-heep/x-heep), the eXtensible Heterogeneous Energy-Efficient Platform. If you're not yet familiar with X-HEEP, go check it out first!
+Material for Hands-on 2.2 of the HiPEAC 2027 tutorial
+*"HEEPing Up Edge AI: Building Open RISC-V SoCs and Deploying DNNs with X-HEEP and MATCH"*.
+It shows how an [X-HEEP](https://github.com/x-heep/x-heep)-based SoC is modelled as a
+[MATCH](https://github.com/eml-eda/match) target: first CPU only, then with a small int8
+conv accelerator (`conv_acc`) as a MATCH execution module.
 
-It shows the recommended way to extend X-HEEP: instead of forking X-HEEP, create a top-level repository that **vendors X-HEEP as an immutable dependency** and adds your own hardware, software, and configuration around it. This keeps your project updatable while everything you own lives outside the vendored tree.
+> Work in progress. See `docs/PLAN.md` for the plan and status.
 
-X-HEEP lives in `hw/vendor/x-heep/`, pinned to an exact commit by `hw/vendor/x-heep.vendor.hjson` and managed with the [vendor tool](https://opentitan.org/book/util/doc/vendor.html) (`util/vendor.py`). You never modify the vendored code, fixes go upstream or into patches.
+## What is in this repository
 
-On top of it, GR-HEEP adds:
+The SoC, `heepmatch`, is built from the [GR-HEEP](https://github.com/x-heep/GR-HEEP) template:
+X-HEEP is vendored (not forked) under `hw/vendor/x-heep/`, pinned by
+`hw/vendor/x-heep.vendor.hjson`, and everything we own lives around it.
 
 | Directory | Purpose |
 |---|---|
-| `config/` | The SoC configuration: `mcu-gen-config.py` (CPU, memory, peripherals, interrupts, external slaves) and `gr-heep_pad_cfg.py` (pad ring). |
-| `hw/gr-heep/` | GR-HEEP's own RTL wrapper around X-HEEP: bus fabric, crossbar, pad ring, and peripheral subsystem. |
-| `hw/fpga_ext/`, `hw/fpga/` | FPGA wrapper and board support (Pynq-Z2, Nexys A7-100T, Genesys2, AU+ zu3, ZCU102/104). |
-| `gr-heep.core` | The [FuseSoC](https://fusesoc.readthedocs.io/) core (`x-heep:systems:gr-heep`) that ties everything together for targets like simulation or synthesis. |
-| `sw/` | Applications (`sw/applications/`), drivers, SDK, and linker scripts for the extended SoC. |
-| `sw/external/` | GR-HEEP-specific SW runtime (e.g. `ext_irq.c` PLIC handlers and the generated `gr_heep.h`), compiled together with X-HEEP's `sw` tree. |
+| `config/` | SoC configuration: `mcu-gen-config.py` (CPU, memory banks, peripherals, interrupts, external slaves) and `heepmatch_pad_cfg.py` (pad ring). |
+| `hw/heepmatch/` | RTL wrapper around X-HEEP (bus fabric, crossbar, pad ring, peripheral subsystem). |
+| `hw/vendor/` | Vendored X-HEEP and its patches. |
+| `heepmatch.core` | FuseSoC core (`x-heep:systems:heepmatch`). |
+| `sw/` | Applications (`sw/applications/`) and SoC-specific runtime (`sw/external/`). |
 | `tb/`, `test/` | Testbench and the app compile-and-simulate test suite. |
-| `.github/workflows/` | CI, including the nightly canary that keeps X-HEEP updated. |
+| `third_party/match/` | MATCH compiler, git submodule pinned to one commit (clone with `--recursive`). |
 
-The root `Makefile` forwards any target it does not define to X-HEEP's own Makefile, so all the standard X-HEEP commands work from the repository root.
+The root `Makefile` forwards any target it does not define to X-HEEP's Makefile, so the
+standard X-HEEP commands work from the repository root.
 
-## Using this repository as a template
-
-1. Fork the repository.
-2. Change the name to your project.
-3. (optional) Update the references to GR-HEEP to your project name.
-4. Start shaping your SoC by adding your IPs in `hw/` and configuring the system in `config/mcu-gen-config.py`.
-
-## Adding your own hardware
-
-- Keep your IP in its own repository and vendor it the same way X-HEEP is: add a `hw/vendor/<your_ip>.vendor.hjson` pinning the upstream URL and revision, run `make vendor-update MODULE_NAME=<your_ip>`, and depend on its FuseSoC core from the relevant fileset in `gr-heep.core` (`depend:` entry). This keeps your accelerator versioned and updatable independently of the SoC. For quick experiments, plain RTL under `hw/` listed in the `files_rtl_generic` fileset of `gr-heep.core` also works.
-- Wire new external slaves and peripherals into the SoC in `gr_heep_config()` in `config/mcu-gen-config.py`: add them to the address map and assign their interrupts there.
-- If your module needs generated code, provide it as a `*.tpl` template anywhere in the tree. `make mcu-gen` discovers and expands it automatically.
-- Give your hardware a driver or runtime code under `sw/external`, next to the existing GR-HEEP code, and write your applications in `sw/applications`.
-
-## Getting started
-
-Follow the [X-HEEP setup guide](https://x-heep.readthedocs.io/en/latest/GettingStarted/Setup.html) to install the Python environment and the RISC-V toolchain (a ready-made Docker image is also available). Then, from the repository root:
+## Getting started (development)
 
 ```bash
-make mcu-gen              # generate the RTL and SW headers from config/
-make app PROJECT=gr_heep_hello_world   # build the firmware -> sw/build/main.hex
-make verilator-build      # build the Verilator simulation model
-make verilator-run        # run the app on the simulated HW
+git clone --recursive <this repo>
+conda activate x-heep                 # env from hw/vendor/x-heep/util/conda_environment.yml
+export RISCV_XHEEP=<riscv toolchain prefix, without /bin>
 
-make vivado-fpga FPGA_BOARD=pynq-z2   # build an FPGA bitstream
+make mcu-gen                                 # generate RTL and SW headers from config/
+make app PROJECT=heepmatch_hello_world       # firmware -> sw/build/main.hex
+make verilator-build                         # Verilator model
+make verilator-run                           # run the app on the simulated SoC
 ```
 
-Run `make help` for the full list of targets.
+Build and simulation targets write their full output to `build/logs/<target>.log` and print a
+short summary (pass/fail, cycles, UART output, first error). Add `VERBOSE=1` to see everything.
 
-You can find the documentation in the X-HEEP repository: <https://x-heep.readthedocs.io/en/latest/>
+Participants will use a prebuilt Docker image and a VS Code Dev Container instead (coming soon).
+
+## Credits
+
+SoC base: GR-HEEP and X-HEEP (EPFL, Politecnico di Torino, Universidad Politécnica de Madrid).
+Compiler: MATCH (EDA Group, Politecnico di Torino). See `LICENSE` and the licenses of the vendored projects.

@@ -2,17 +2,17 @@
 // Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 //
-// File: gr_heep.h
+// File: heepmatch.h
 // Author: Luigi Giuffrida
 // Date: 09/11/2024
-// Description: Address map for gr_heep external peripherals.
+// Description: Address map for heepmatch external peripherals.
 
 <%
-    gr_heep = xheep.get_extension("gr-heep")
+    heepmatch = xheep.get_extension("heepmatch")
 %>
 
-#ifndef GR_HEEP_H
-#define GR_HEEP_H
+#ifndef HEEPMATCH_H
+#define HEEPMATCH_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,16 +21,16 @@ extern "C" {
 #include "core_v_mini_mcu.h"
 
 // Number of masters and slaves on the external crossbar
-#define EXT_XBAR_NMASTER ${gr_heep["xbar_nmasters"]}
-#define EXT_XBAR_NSLAVE ${gr_heep["xbar_nslaves"]}
+#define EXT_XBAR_NMASTER ${heepmatch["xbar_nmasters"]}
+#define EXT_XBAR_NSLAVE ${heepmatch["xbar_nslaves"]}
 
 
 // Memory map
 // ----------
 
-% if (gr_heep["xbar_nslaves"] > 0):
+% if (heepmatch["xbar_nslaves"] > 0):
 
-% for a_slave in gr_heep["slaves"]:
+% for a_slave in heepmatch["slaves"]:
 
 // ${a_slave['SCREAMING_NAME']}
 #define ${a_slave['SCREAMING_NAME']}_START_ADDRESS (EXT_SLAVE_START_ADDRESS + 0x${hex(a_slave['offset'])[2:]})
@@ -43,9 +43,9 @@ extern "C" {
 // Peripheral map
 // ----------
 
-% if (gr_heep["periph_nslaves"] > 0):
+% if (heepmatch["periph_nslaves"] > 0):
 
-% for a_slave in gr_heep["peripherals"]:
+% for a_slave in heepmatch["peripherals"]:
 
 // ${a_slave['SCREAMING_NAME']}
 #define ${a_slave['SCREAMING_NAME']}_PERIPH_START_ADDRESS (EXT_PERIPHERAL_START_ADDRESS + 0x${hex(a_slave['offset'])[2:]})
@@ -59,4 +59,4 @@ extern "C" {
 } // extern "C"
 #endif // __cplusplus
 
-#endif // GR_HEEP_H
+#endif // HEEPMATCH_H

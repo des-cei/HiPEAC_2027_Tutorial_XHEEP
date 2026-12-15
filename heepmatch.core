@@ -4,8 +4,8 @@ CAPI=2:
 # Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
 # SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 
-name: x-heep:systems:gr-heep
-description: GR-HEEP extended SoC (from X-HEEP).
+name: x-heep:systems:heepmatch
+description: HEEPMATCH extended SoC (from X-HEEP).
 
 filesets:
   files_rtl_generic:
@@ -15,17 +15,17 @@ filesets:
     - x-heep:ip:pad_control
     - openhwgroup.org:systems:core-v-mini-mcu
     files:
-    - hw/gr-heep/gr_heep_pkg.sv
-    - hw/gr-heep/gr_heep_xbar.sv
-    - hw/gr-heep/gr_heep_bus.sv
-    - hw/gr-heep/gr_heep_peripherals.sv
-    - hw/gr-heep/gr_heep.sv
+    - hw/heepmatch/heepmatch_pkg.sv
+    - hw/heepmatch/heepmatch_xbar.sv
+    - hw/heepmatch/heepmatch_bus.sv
+    - hw/heepmatch/heepmatch_peripherals.sv
+    - hw/heepmatch/heepmatch.sv
     file_type: systemVerilogSource
 
   # Simulation
   files_verilator_waiver:
     files:
-    - hw/gr-heep/gr_heep_waivers.vlt
+    - hw/heepmatch/heepmatch_waivers.vlt
     - tb/tb.vlt
     - tb/tb_v5.vlt
     file_type: vlt
@@ -71,7 +71,7 @@ filesets:
     depend:
     - x-heep:x-heep:x-heep-fpga-support
     files:
-    - hw/fpga_ext/xilinx_gr_heep_wrapper.sv
+    - hw/fpga_ext/xilinx_heepmatch_wrapper.sv
     file_type: systemVerilogSource
 
   # Scripts for hooks
@@ -197,7 +197,7 @@ targets:
     filesets:
     - files_rtl_generic
     - target_sim? (tool_verilator? (files_verilator_waiver))
-    toplevel: [gr_heep]
+    toplevel: [heepmatch]
 
   sim:
     <<: *default_target
@@ -276,7 +276,7 @@ targets:
         part: xc7z020clg400-1
         board_part: tul.com.tw:pynq-z2:part0:1.0
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/esl_epfl_pynq_z2_board_files]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]
 
   nexys-a7-100t:
     <<: *default_target
@@ -295,7 +295,7 @@ targets:
         part: xc7a100tcsg324-1
         board_part: digilentinc.com:nexys-a7-100t:part0:1.3
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/esl_epfl_nexys_a7_100t_board_files]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]
 
   zcu104:
     <<: *default_target
@@ -314,7 +314,7 @@ targets:
         part: xczu7ev-ffvc1156-2-e
         board_part: xilinx.com:zcu104:part0:1.0
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/esl_epfl_zcu104_board_files]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]
 
   zcu102:
     <<: *default_target
@@ -333,7 +333,7 @@ targets:
         part: xczu9eg-ffvb1156-2-e
         board_part: xilinx.com:zcu102:part0:3.3
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/zcu102]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]
 
   aup-zu3:
     <<: *default_target
@@ -352,7 +352,7 @@ targets:
         part: xczu3eg-sfvc784-2-e
         board_part: realdigital.org:aup-zu3-8gb:part0:1.0
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/aup-zu3-8gb/1.0]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]
 
   genesys2:
     <<: *default_target
@@ -371,4 +371,4 @@ targets:
         part: xc7k325tffg900-2
         board_part: digilentinc.com:genesys2:part0:1.1
         board_repo_paths: [../../../hw/fpga/xheep_fpga_support/board_files/genesys2]
-    toplevel: [xilinx_gr_heep_wrapper]
+    toplevel: [xilinx_heepmatch_wrapper]

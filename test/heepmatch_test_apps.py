@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Author(s): David Mallasen
-# Description: GR-HEEP test using its applications
+# Description: HEEPMATCH test using its applications
 
 """
 FUTURE WORK:
@@ -97,8 +97,8 @@ def main():
     xheep_app_list = get_apps(
         "hw/vendor/x-heep/sw/applications", WHITELIST_XHEEP, BLACKLIST_XHEEP
     )
-    gr_heep_app_list = get_apps("sw/applications", WHITELIST, BLACKLIST)
-    app_list = xheep_app_list + gr_heep_app_list
+    heepmatch_app_list = get_apps("sw/applications", WHITELIST, BLACKLIST)
+    app_list = xheep_app_list + heepmatch_app_list
 
     # Get the simulators to use
     simulators = []

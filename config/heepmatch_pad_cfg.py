@@ -2,8 +2,8 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Author(s): David Mallasen
-# Description: Pad configuration for GR-HEEP
+# Author(s): Jose Miranda
+# Description: Pad configuration for HEEPMATCH
 
 from xheep import XHeep
 from pads.pad_ring import PadRing
@@ -20,8 +20,8 @@ def config(xheep: XHeep) -> PadRing:
     # DEFINE ALL THE AVAILABLE PINS (SIGNALS)
 
     digital_pins = [
-        Input("clk", module="gr_heep"),
-        Input("rst", module="gr_heep", attributes={"active": "low"}),
+        Input("clk", module="heepmatch"),
+        Input("rst", module="heepmatch", attributes={"active": "low"}),
         Input("boot_select"),
         Input("jtag_tck"),
         Input("jtag_tms"),
@@ -30,7 +30,7 @@ def config(xheep: XHeep) -> PadRing:
         Output("jtag_tdo"),
         Input("uart_rx"),
         Output("uart_tx"),
-        Output("exit_value", module="gr_heep"),
+        Output("exit_value", module="heepmatch"),
         Output("exit_valid"),
         Inout("spi_flash_sck"),
         Inout("spi_flash_cs_0"),

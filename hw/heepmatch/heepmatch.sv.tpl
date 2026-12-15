@@ -2,9 +2,9 @@
 // Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 //
-// File: gr_heep.sv
+// File: heepmatch.sv
 // Author: Luigi Giuffrida, David Mallasen, Iñigo Díez de Ulzurrun
-// Description: GR-HEEP top-level module
+// Description: HEEPMATCH top-level module
 <%!
     from pads.pin import Input, Output, Inout, PinDigital, Asignal
 %>
@@ -12,12 +12,12 @@
     attribute_bits = xheep.get_padring().attributes.get("bits")
     any_muxed_pads = xheep.get_padring().num_muxed_pads() > 0
     analog_signal_pads = [ pad for pad in xheep.get_padring().pad_list if any(isinstance(pin, Asignal) for pin in pad.pins) ]
-    gr_heep = xheep.get_extension("gr-heep")
+    heepmatch = xheep.get_extension("heepmatch")
     xif = xheep.xif()
     dma = xheep.get_base_peripheral_domain().get_peripheral("dma")
-    hw_fifo = (dma._hw_fifo_mode == 1) and (len(gr_heep["hw_fifo_channels"])>0)
+    hw_fifo = (dma._hw_fifo_mode == 1) and (len(heepmatch["hw_fifo_channels"])>0)
 %>
-module gr_heep (
+module heepmatch (
     // X-HEEP interface
     % for pad in xheep.get_padring().pad_list:
       <%
@@ -42,12 +42,12 @@ module gr_heep (
   import xheep_obi_pkg::*;
   import xheep_reg_pkg::*;
   import xheep_fifo_pkg::*;
-  import gr_heep_pkg::*;
+  import heepmatch_pkg::*;
   import core_v_mini_mcu_pkg::*;
 
   // PARAMETERS
-  localparam int unsigned ExtXbarNmasterRnd = (gr_heep_pkg::ExtXbarNMaster > 0) ?
-    gr_heep_pkg::ExtXbarNMaster : 32'd1;
+  localparam int unsigned ExtXbarNmasterRnd = (heepmatch_pkg::ExtXbarNMaster > 0) ?
+    heepmatch_pkg::ExtXbarNMaster : 32'd1;
   localparam int unsigned ExtDomainsRnd = core_v_mini_mcu_pkg::EXTERNAL_DOMAINS == 0 ?
     32'd1 : core_v_mini_mcu_pkg::EXTERNAL_DOMAINS;
 
@@ -85,15 +85,15 @@ module gr_heep (
   xheep_obi_req_t  [ExtXbarNmasterRnd-1:0] heep_slave_req;
   xheep_obi_rsp_t [ExtXbarNmasterRnd-1:0] heep_slave_rsp;
 
-  % if (gr_heep["xbar_nslaves"] > 0):
+  % if (heepmatch["xbar_nslaves"] > 0):
     // External slave ports
-    xheep_obi_req_t  [ExtXbarNSlaveRnd-1:0] gr_heep_slave_req;
-    xheep_obi_rsp_t [ExtXbarNSlaveRnd-1:0] gr_heep_slave_resp;
+    xheep_obi_req_t  [ExtXbarNSlaveRnd-1:0] heepmatch_slave_req;
+    xheep_obi_rsp_t [ExtXbarNSlaveRnd-1:0] heepmatch_slave_resp;
   % endif
 
   // External master ports
-  xheep_obi_req_t  [ExtXbarNmasterRnd-1:0] gr_heep_master_req;
-  xheep_obi_rsp_t [ExtXbarNmasterRnd-1:0] gr_heep_master_resp;
+  xheep_obi_req_t  [ExtXbarNmasterRnd-1:0] heepmatch_master_req;
+  xheep_obi_rsp_t [ExtXbarNmasterRnd-1:0] heepmatch_master_resp;
 
   // X-HEEP external peripheral master ports
   xheep_reg_req_t heep_peripheral_req;
@@ -282,14 +282,14 @@ module gr_heep (
     .exit_value_o (exit_value)
   );
 
-  % if (gr_heep["xbar_nslaves"] > 0):
-    gr_heep_bus #(
-      .EXT_XBAR_NMASTER(gr_heep_pkg::ExtXbarNMaster),
-      .EXT_XBAR_NSLAVE (gr_heep_pkg::ExtXbarNSlave)
-    ) gr_heep_bus_i (
+  % if (heepmatch["xbar_nslaves"] > 0):
+    heepmatch_bus #(
+      .EXT_XBAR_NMASTER(heepmatch_pkg::ExtXbarNMaster),
+      .EXT_XBAR_NSLAVE (heepmatch_pkg::ExtXbarNSlave)
+    ) heepmatch_bus_i (
       .clk_i(clk_in_x),
       .rst_ni(rst_nin_sync),
-      .addr_map_i(gr_heep_pkg::ExtSlaveAddrRules),
+      .addr_map_i(heepmatch_pkg::ExtSlaveAddrRules),
       .default_idx_i('0),
       .heep_core_instr_req_i(heep_core_instr_req),
       .heep_core_instr_resp_o(heep_core_instr_rsp),
@@ -303,12 +303,12 @@ module gr_heep (
       .heep_dma_write_resp_o(heep_dma_write_rsp),
       .heep_dma_addr_req_i(heep_dma_addr_req),
       .heep_dma_addr_resp_o(heep_dma_addr_rsp),
-      .ext_master_req_i(gr_heep_master_req),
-      .ext_master_resp_o(gr_heep_master_resp),
+      .ext_master_req_i(heepmatch_master_req),
+      .ext_master_resp_o(heepmatch_master_resp),
       .heep_slave_req_o(heep_slave_req),
       .heep_slave_resp_i(heep_slave_rsp),
-      .ext_slave_req_o(gr_heep_slave_req),
-      .ext_slave_resp_i(gr_heep_slave_resp)
+      .ext_slave_req_o(heepmatch_slave_req),
+      .ext_slave_resp_i(heepmatch_slave_resp)
     );
   % else:
     assign heep_core_instr_rsp = '0;
@@ -318,39 +318,39 @@ module gr_heep (
     assign heep_dma_write_rsp = '0;
     assign heep_dma_addr_rsp = '0;
   % endif
-  % if (gr_heep["xbar_nmasters"] == 0):
-    % if (gr_heep["xbar_nslaves"] > 0):
-    assign gr_heep_master_req = '0;
+  % if (heepmatch["xbar_nmasters"] == 0):
+    % if (heepmatch["xbar_nslaves"] > 0):
+    assign heepmatch_master_req = '0;
     % else:
     assign heep_slave_req = '0;
     % endif
   % endif
   assign ext_ao_peripheral_req = '0;
 
-  % if (gr_heep["periph_nslaves"] > 0 or xif or gr_heep["xbar_nslaves"] > 0 or gr_heep["xbar_nmasters"] > 0 or hw_fifo):
-    gr_heep_peripherals gr_heep_peripherals_i (
+  % if (heepmatch["periph_nslaves"] > 0 or xif or heepmatch["xbar_nslaves"] > 0 or heepmatch["xbar_nmasters"] > 0 or hw_fifo):
+    heepmatch_peripherals heepmatch_peripherals_i (
       .clk_i(clk_in_x),
       .rst_ni(rst_nin_sync),
-      % if (gr_heep["xbar_nmasters"] > 0):
-        % if (gr_heep["xbar_nslaves"] > 0):
-          .gr_heep_master_req_o(gr_heep_master_req),
-          .gr_heep_master_resp_i(gr_heep_master_resp)${'' if ((gr_heep["xbar_nslaves"] + gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
+      % if (heepmatch["xbar_nmasters"] > 0):
+        % if (heepmatch["xbar_nslaves"] > 0):
+          .heepmatch_master_req_o(heepmatch_master_req),
+          .heepmatch_master_resp_i(heepmatch_master_resp)${'' if ((heepmatch["xbar_nslaves"] + heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
         % else:
-          .gr_heep_master_req_o(heep_slave_req),
-          .gr_heep_master_resp_i(heep_slave_rsp)${'' if ((gr_heep["xbar_nslaves"] + gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
+          .heepmatch_master_req_o(heep_slave_req),
+          .heepmatch_master_resp_i(heep_slave_rsp)${'' if ((heepmatch["xbar_nslaves"] + heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
         % endif
       % endif
-      % if (gr_heep["xbar_nslaves"] > 0):
-        .gr_heep_slave_req_i(gr_heep_slave_req),
-        .gr_heep_slave_resp_o(gr_heep_slave_resp)${'' if ((gr_heep["periph_nslaves"] + gr_heep["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
+      % if (heepmatch["xbar_nslaves"] > 0):
+        .heepmatch_slave_req_i(heepmatch_slave_req),
+        .heepmatch_slave_resp_o(heepmatch_slave_resp)${'' if ((heepmatch["periph_nslaves"] + heepmatch["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
       % endif
-      % if (gr_heep["periph_nslaves"] > 0):
-        .gr_heep_peripheral_req_i(heep_peripheral_req),
-        .gr_heep_peripheral_rsp_o(heep_peripheral_rsp)${'' if ((gr_heep["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
+      % if (heepmatch["periph_nslaves"] > 0):
+        .heepmatch_peripheral_req_i(heep_peripheral_req),
+        .heepmatch_peripheral_rsp_o(heep_peripheral_rsp)${'' if ((heepmatch["ext_interrupts"] == 0) and (not hw_fifo) and (xif is None)) else ','}
       % endif
-      % if (gr_heep["ext_interrupts"] > 0):
-        .gr_heep_peripheral_vec_int_o(ext_int_vector[${gr_heep["ext_interrupts"]-1}:0]),
-        .gr_heep_peripheral_int_o(intr_ext_peripheral)${'' if (hw_fifo == 0) and (xif is None) else ','}
+      % if (heepmatch["ext_interrupts"] > 0):
+        .heepmatch_peripheral_vec_int_o(ext_int_vector[${heepmatch["ext_interrupts"]-1}:0]),
+        .heepmatch_peripheral_int_o(intr_ext_peripheral)${'' if (hw_fifo == 0) and (xif is None) else ','}
       %endif
       % if (hw_fifo):
         .hw_fifo_req_i (hw_fifo_req),
@@ -368,7 +368,7 @@ module gr_heep (
     );
   % endif
 
-  % if not (gr_heep["periph_nslaves"] > 0):
+  % if not (heepmatch["periph_nslaves"] > 0):
     assign heep_peripheral_rsp = '0;
   % endif
 
@@ -379,11 +379,11 @@ module gr_heep (
 
   assign ext_dma_slot_tx = '0;
   assign ext_dma_slot_rx = '0;
-  % if (gr_heep["ext_interrupts"] == 0):
+  % if (heepmatch["ext_interrupts"] == 0):
     assign ext_int_vector = '0;
     assign intr_ext_peripheral = '0;
   % else:
-    assign ext_int_vector[NEXT_INT-1:${gr_heep["ext_interrupts"]}] = '0;
+    assign ext_int_vector[NEXT_INT-1:${heepmatch["ext_interrupts"]}] = '0;
   % endif
   assign exit_value_out_x = exit_value[0];
 
@@ -486,4 +486,4 @@ module gr_heep (
     % endif
   );
 
-endmodule // gr_heep_top
+endmodule // heepmatch_top

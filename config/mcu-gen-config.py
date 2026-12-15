@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 #
 # Author: David Mallasén
-# Description: X-HEEP and GR-HEEP configuration for mcu-gen.
+# Description: X-HEEP and HEEPMATCH configuration for mcu-gen.
 
 import re
 from xheep import XHeep
@@ -210,13 +210,13 @@ def config():
     interrupts.add_interrupt("w25q128jw_controller_intr_event", 51)
     system.set_interrupts(interrupts)
 
-    # Add GR-HEEP extension
-    system.add_extension("gr-heep", gr_heep_config())
+    # Add HEEPMATCH extension
+    system.add_extension("heepmatch", heepmatch_config())
 
     return system
 
 
-def gr_heep_config():
+def heepmatch_config():
 
     ext_xbar_nmasters = 0
 

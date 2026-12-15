@@ -70,7 +70,7 @@ jobs:
         shell: bash -l {0}
         run: |
           make mcu-gen && \
-          python3 test/gr_heep_test_apps.py
+          python3 test/heepmatch_test_apps.py
 
   lint:
     name: Lint Generated Files

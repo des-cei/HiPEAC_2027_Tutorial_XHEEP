@@ -12,7 +12,7 @@
 // Author(s):
 //   Michele Caon
 // Date: 10/11/2024
-// Description: Interrupt handling routines for GR-HEEP
+// Description: Interrupt handling routines for HEEPMATCH
 
 #ifndef EXT_IRQ_H_
 #define EXT_IRQ_H_

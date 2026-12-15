@@ -7,7 +7,7 @@
 // Date: 19/05/2023
 // Description: external peripheral bus for X-HEEP testbench
 
-module gr_heep_bus #(
+module heepmatch_bus #(
   parameter int unsigned EXT_XBAR_NMASTER = 1,
   parameter int unsigned EXT_XBAR_NSLAVE = 1,
   // Dependent parameters: do not override
@@ -176,7 +176,7 @@ module gr_heep_bus #(
 
   // External system crossbar
   // ------------------------
-  gr_heep_xbar #(
+  heepmatch_xbar #(
     .XBAR_NMASTER(SYSTEM_XBAR_NMASTER + EXT_XBAR_NMASTER),
     .XBAR_NSLAVE (EXT_XBAR_NSLAVE)
   ) ext_xbar_i (
@@ -190,4 +190,4 @@ module gr_heep_bus #(
     .slave_resp_i(ext_slave_resp_i)
   );
 
-endmodule : gr_heep_bus
+endmodule : heepmatch_bus

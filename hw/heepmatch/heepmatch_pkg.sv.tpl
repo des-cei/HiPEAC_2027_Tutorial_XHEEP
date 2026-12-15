@@ -2,16 +2,16 @@
 // Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 //
-// File: gr_heep_pkg.sv
+// File: heepmatch_pkg.sv
 // Author: Luigi Giuffrida
 // Date: 16/10/2024
-// Description: GR-HEEP pkg
+// Description: HEEPMATCH pkg
 
 <%
-    gr_heep = xheep.get_extension("gr-heep")
+    heepmatch = xheep.get_extension("heepmatch")
 %>
 
-package gr_heep_pkg;
+package heepmatch_pkg;
 
   import addr_map_rule_pkg::*;
   import core_v_mini_mcu_pkg::*;
@@ -21,7 +21,7 @@ package gr_heep_pkg;
   // ---------------
 
   // SPC
-  localparam int unsigned AoSPCNum = 32'd${gr_heep["ao_spc_num"]};
+  localparam int unsigned AoSPCNum = 32'd${heepmatch["ao_spc_num"]};
 
   localparam int unsigned DMAMasterPortsNum = DMA_NUM_MASTER_PORTS;
   localparam int unsigned DMACHNum = DMA_CH_NUM;
@@ -37,16 +37,16 @@ package gr_heep_pkg;
   // ----------------
 
   // Number of masters and slaves
-  localparam int unsigned ExtXbarNMaster = 32'd${gr_heep["xbar_nmasters"]};
-  localparam int unsigned ExtXbarNSlave = 32'd${gr_heep["xbar_nslaves"]};
+  localparam int unsigned ExtXbarNMaster = 32'd${heepmatch["xbar_nmasters"]};
+  localparam int unsigned ExtXbarNSlave = 32'd${heepmatch["xbar_nslaves"]};
   localparam int unsigned ExtXbarNMasterRnd = ExtXbarNMaster > 0 ? ExtXbarNMaster : 32'd1;
   localparam int unsigned ExtXbarNSlaveRnd = ExtXbarNSlave > 0 ? ExtXbarNSlave : 32'd1;
   localparam int unsigned LogExtXbarNMaster = ExtXbarNMaster > 32'd1 ? $clog2(ExtXbarNMaster) : 32'd1;
   localparam int unsigned LogExtXbarNSlave = ExtXbarNSlave > 32'd1 ? $clog2(ExtXbarNSlave) : 32'd1;
 
-  % if (gr_heep["xbar_nslaves"] > 0):
+  % if (heepmatch["xbar_nslaves"] > 0):
 
-    % for a_slave in gr_heep["slaves"]:
+    % for a_slave in heepmatch["slaves"]:
       // Memory map
       // ----------
       // ${a_slave['name']}
@@ -58,8 +58,8 @@ package gr_heep_pkg;
 
     // External slaves address map
     localparam addr_map_rule_t [ExtXbarNSlave-1:0] ExtSlaveAddrRules = '{
-      % for slave_idx, a_slave in enumerate(gr_heep["slaves"]):
-        % if (slave_idx < len(gr_heep["slaves"])-1):
+      % for slave_idx, a_slave in enumerate(heepmatch["slaves"]):
+        % if (slave_idx < len(heepmatch["slaves"])-1):
           '{idx: ${a_slave['name']}Idx, start_addr: ${a_slave['name']}StartAddr, end_addr: ${a_slave['name']}EndAddr},
         % else:
           '{idx: ${a_slave['name']}Idx, start_addr: ${a_slave['name']}StartAddr, end_addr: ${a_slave['name']}EndAddr}
@@ -76,13 +76,13 @@ package gr_heep_pkg;
   // --------------------
 
   // Number of external peripherals
-  localparam int unsigned ExtPeriphNSlave = 32'd${gr_heep["periph_nslaves"]};
+  localparam int unsigned ExtPeriphNSlave = 32'd${heepmatch["periph_nslaves"]};
   localparam int unsigned LogExtPeriphNSlave = (ExtPeriphNSlave > 32'd1) ? $clog2(ExtPeriphNSlave) : 32'd1;
   localparam int unsigned ExtPeriphNSlaveRnd = (ExtPeriphNSlave > 32'd1) ? ExtPeriphNSlave : 32'd1;
 
-  % if (gr_heep["periph_nslaves"] > 0):
+  % if (heepmatch["periph_nslaves"] > 0):
 
-    % for a_slave in gr_heep["peripherals"]:
+    % for a_slave in heepmatch["peripherals"]:
       // Memory map
       // ----------
       // ${a_slave['name']}
@@ -94,8 +94,8 @@ package gr_heep_pkg;
       
     // External peripherals address map
     localparam addr_map_rule_t [ExtPeriphNSlave-1:0] ExtPeriphAddrRules = '{
-      % for slave_idx, a_slave in enumerate(gr_heep["peripherals"]):
-        % if (slave_idx < len(gr_heep["peripherals"])-1):
+      % for slave_idx, a_slave in enumerate(heepmatch["peripherals"]):
+        % if (slave_idx < len(heepmatch["peripherals"])-1):
           '{idx: ${a_slave['name']}PeriphIdx, start_addr: ${a_slave['name']}PeriphStartAddr, end_addr: ${a_slave['name']}PeriphEndAddr},
         % else:
           '{idx: ${a_slave['name']}PeriphIdx, start_addr: ${a_slave['name']}PeriphStartAddr, end_addr: ${a_slave['name']}PeriphEndAddr}
@@ -107,7 +107,7 @@ package gr_heep_pkg;
 
   % endif
 
-  localparam int unsigned ExtInterrupts = 32'd${gr_heep["ext_interrupts"]};
+  localparam int unsigned ExtInterrupts = 32'd${heepmatch["ext_interrupts"]};
 
 endpackage
 

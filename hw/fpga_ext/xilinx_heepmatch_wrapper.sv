@@ -2,7 +2,7 @@
 // Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 
-module xilinx_gr_heep_wrapper
+module xilinx_heepmatch_wrapper
   import xheep_obi_pkg::*;
   import xheep_reg_pkg::*;
 #(
@@ -148,7 +148,7 @@ module xilinx_gr_heep_wrapper
   );
 `endif
 
-  gr_heep gr_heep_i (
+  heepmatch heepmatch_i (
     .clk_i(clk_gen),
     .rst_ni(rst_n),
     .boot_select_i(boot_select_i),
