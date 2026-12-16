@@ -53,7 +53,7 @@ models and runtime hooks connect a real SoC to the compiler.
 1. **Accelerator:** a new, deliberately tiny int8 conv/MAC accelerator (`conv_acc`), built and verified for this tutorial.
    - Memory-mapped config registers (src/weight/dst addresses, H/W/C/K, shift/requant, ReLU enable, start, status).
    - Fixed 3×3 kernel, stride 1, int8 in / int32 acc / int8 out with shift-based requant.
-   - Reads/writes a **dedicated X-HEEP SRAM bank** = MATCH "L1". Rest of SRAM = "L2". Done interrupt (plus pollable status).
+   - Reads/writes its own **private 32 KiB SRAM bank** (inside conv_acc, mapped as an X-HEEP external slave next to its registers; CPU/DMA fill it through the slave port) = MATCH "L1". X-HEEP SRAM = "L2". Done interrupt (plus pollable status).
    - Small MAC array (e.g. 4–8 PEs over K or OX), whatever keeps RTL + verification simple.
    - A **bit-exact C reference model** of conv_acc exists from day one: golden outputs and fallback if RTL slips.
 2. **MATCH target:** a "GAP9-lite" X-HEEP target, X-HEEP SDK DMA for L2↔L1, X-HEEP timer for profiling.

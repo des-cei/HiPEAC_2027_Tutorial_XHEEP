@@ -33,7 +33,7 @@ fi
 
 if [ "$rc" -eq 0 ]; then
     echo "✅ $name OK (${secs}s) — full log: $rel_log"
-    grep -h -E "Simulation finished after [0-9]+ clock cycles|Program Finished with value" "$log" | sed 's/^/   /'
+    grep -a -h -E "Simulation finished after [0-9]+ clock cycles|Program Finished with value" "$log" | sed 's/^/   /'
     if [ -n "${UART_LOG:-}" ] && [ -f "$UART_LOG" ]; then
         echo "   --- UART output ---"
         sed 's/^/   | /' "$UART_LOG"
@@ -43,7 +43,7 @@ fi
 
 echo "❌ $name FAILED (exit $rc, ${secs}s) — full log: $rel_log"
 [ -n "$prog_val" ] && echo "   Program Finished with value $prog_val"
-err_line=$(grep -n -m1 -E "%Error|[Ee]rror:|ERROR|FAILED|Traceback|\*\*\* " "$log" | cut -d: -f1)
+err_line=$(grep -a -n -m1 -E "%Error|[Ee]rror:|ERROR|FAILED|Traceback|\*\*\* " "$log" | cut -d: -f1)
 if [ -n "$err_line" ]; then
     from=$(( err_line > 3 ? err_line - 3 : 1 ))
     echo "   First error (line $err_line):"

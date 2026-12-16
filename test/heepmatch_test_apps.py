@@ -70,7 +70,8 @@ WHITELIST = []
 
 # Blacklist of apps to skip
 BLACKLIST_XHEEP = []
-BLACKLIST = []
+# solutions/ holds reference MATCH apps (see its README.md), it is not an app itself
+BLACKLIST = ["solutions"]
 
 # Blacklist of apps to skip with verilator
 VERILATOR_BLACKLIST = []

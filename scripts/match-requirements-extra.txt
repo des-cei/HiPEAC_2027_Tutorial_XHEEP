@@ -1,0 +1,5 @@
+# Python deps MATCH (third_party/match @ 9fef665) needs but does not list in its requirements.txt.
+# Pinned so that numpy stays < 2 (TVM 0.15 uses np.float_). Use Python 3.10 (MATCH fails on 3.11).
+numpy<2.0
+ortools<9.12        # graph runtime CP memory planner (match/runtime/graph/memplan_cp.py)
+openpyxl            # execution_analysis.xlsx report

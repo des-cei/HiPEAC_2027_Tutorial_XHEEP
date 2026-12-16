@@ -195,6 +195,19 @@ module heepmatch_peripherals
     % endfor
   % endif
 
+  % for a_slave in heepmatch["slaves"]:
+    % if (a_slave['name'] == "ConvAcc"):
+    // conv_acc: int8 3x3 conv accelerator with private L1 (hw/ip/conv_acc)
+    conv_acc_obi conv_acc_i (
+        .clk_i,
+        .rst_ni,
+        .slave_req_i (heepmatch_slave_req_i[heepmatch_pkg::ConvAccIdx]),
+        .slave_resp_o(heepmatch_slave_resp_o[heepmatch_pkg::ConvAccIdx]),
+        .irq_o       (heepmatch_peripheral_vec_int[0])
+    );
+    % endif
+  % endfor
+
   % if (cpu.name == "cv32e40px" and xif):
     // Example coprocessor CV-X-IF v0.2 compliant.
     // xif_copro #(

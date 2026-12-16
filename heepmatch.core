@@ -16,6 +16,8 @@ filesets:
     - openhwgroup.org:systems:core-v-mini-mcu
     files:
     - hw/heepmatch/heepmatch_pkg.sv
+    - hw/ip/conv_acc/rtl/conv_acc.sv
+    - hw/ip/conv_acc/rtl/conv_acc_obi.sv
     - hw/heepmatch/heepmatch_xbar.sv
     - hw/heepmatch/heepmatch_bus.sv
     - hw/heepmatch/heepmatch_peripherals.sv

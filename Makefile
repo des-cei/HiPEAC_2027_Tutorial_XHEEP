@@ -215,6 +215,69 @@ test: mcu-gen
 	python test/heepmatch_test_apps.py $(TEST_FLAGS) 2>&1 | tee test/heepmatch_test_apps.log
 	@echo "You can also find the output in test/heepmatch_test_apps.log"
 
+## @section Tutorial (MATCH + conv_acc)
+
+MATCH_ENV := source $(ROOT_DIR)/scripts/match_env.sh &&
+
+## Build MATCH (venv + TVM) once; see scripts/build_match.sh for PYTHON/MATCH_VENV/LLVM_CONFIG
+.PHONY: match-build
+match-build:
+	@$(LOGRUN) match-build $(ROOT_DIR)/scripts/build_match.sh
+
+## MATCH model and target used by match-compile / match-run
+##   MATCH_TARGET=xheep           CPU only (Part A)
+##   MATCH_TARGET=xheep_conv_acc  convs offloaded to conv_acc (Part B); CONV_ACC_L1_KB=4 makes MATCH tile
+MODEL        ?= models/tiny_cnn.onnx
+MATCH_TARGET ?= xheep
+export CONV_ACC_L1_KB
+MODEL_NAME    = $(basename $(notdir $(MODEL)))
+MATCH_APP     = match_$(MODEL_NAME)_$(MATCH_TARGET)
+
+## Generate the model and its golden input/output (models/gen_tiny_cnn.py)
+.PHONY: model
+model:
+	@bash -c '$(MATCH_ENV) $(LOGRUN) model python3 models/gen_tiny_cnn.py --check-tvm'
+
+## Compile MODEL with MATCH for MATCH_TARGET into the X-HEEP app sw/applications/$(MATCH_APP)
+.PHONY: match-compile
+match-compile:
+	@bash -c '$(MATCH_ENV) $(LOGRUN) match-compile python3 -m match_target.compile --model $(MODEL) --target $(MATCH_TARGET)'
+
+## match-compile + build the app + run it in Verilator (output checked against the golden output)
+.PHONY: match-run
+match-run: match-compile
+	@$(MAKE) --no-print-directory app PROJECT=$(MATCH_APP)
+	@$(MAKE) --no-print-directory verilator-run
+
+## Reference MATCH apps committed under sw/applications/solutions/ (see its README.md).
+## match-solutions regenerates them; match-solution-run SOLUTION=<app> builds + simulates one.
+SOLUTIONS_DIR = sw/applications/solutions
+SOLUTION     ?= match_tiny_cnn_xheep_conv_acc
+.PHONY: match-solutions match-solution-run
+match-solutions:
+	@bash -c '$(MATCH_ENV) CONV_ACC_L1_KB=32 $(LOGRUN) match-compile python3 -m match_target.compile --model $(MODEL) --target xheep --app solutions/match_tiny_cnn_xheep'
+	@bash -c '$(MATCH_ENV) CONV_ACC_L1_KB=32 $(LOGRUN) match-compile python3 -m match_target.compile --model $(MODEL) --target xheep_conv_acc --app solutions/match_tiny_cnn_xheep_conv_acc'
+	@bash -c '$(MATCH_ENV) CONV_ACC_L1_KB=4 $(LOGRUN) match-compile python3 -m match_target.compile --model $(MODEL) --target xheep_conv_acc --app solutions/match_tiny_cnn_xheep_conv_acc_l1_4k'
+match-solution-run:
+	@$(MAKE) --no-print-directory app PROJECT=solutions/$(SOLUTION)
+	@$(MAKE) --no-print-directory verilator-run
+
+## conv_acc RTL vs C model (standalone Verilator testbench); TB_ARGS e.g. "+cases=1000 +seed=7 +trace"
+.PHONY: conv_acc-rtl-test
+conv_acc-rtl-test:
+	@$(LOGRUN) conv_acc-rtl-test hw/ip/conv_acc/tb/run_tb.sh $(TB_ARGS)
+
+## conv_acc in the full SoC: bare-metal app sw/applications/conv_acc_test in Verilator (needs verilator-build)
+.PHONY: conv_acc-soc-test
+conv_acc-soc-test:
+	@$(MAKE) --no-print-directory app PROJECT=conv_acc_test
+	@$(MAKE) --no-print-directory verilator-run
+
+## Bit-exact check of the conv_acc C model against TVM (needs match-build)
+.PHONY: conv_acc-model-test
+conv_acc-model-test:
+	@bash -c '$(MATCH_ENV) $(LOGRUN) conv_acc-model-test python3 hw/ip/conv_acc/model/test_conv_acc_model.py'
+
 ## @section Utilities
 
 ## Update vendor submodules

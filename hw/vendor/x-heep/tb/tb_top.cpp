@@ -19,7 +19,7 @@ void runCycles(unsigned int ncycles, Vtestharness *dut, VerilatedFstC *m_trace){
     sim_time += CLK_PERIOD_ps/2;
     dut->clk_i ^= 1;
     dut->eval();
-    m_trace->dump(sim_time);
+    if (m_trace) m_trace->dump(sim_time);
   }
 }
 
@@ -37,11 +37,15 @@ int main (int argc, char * argv[])
   // Instantiate the model
   Vtestharness *dut = new Vtestharness;
 
-  // Open VCD
-  Verilated::traceEverOn (true);
-  VerilatedFstC *m_trace = new VerilatedFstC;
-  dut->trace (m_trace, 99);
-  m_trace->open ("waveform.fst");
+  // Waveform dumping only on request (+trace): it slows the simulation down by ~20x
+  VerilatedFstC *m_trace = nullptr;
+  if (Verilated::commandArgsPlusMatch("trace")[0] != '\0') {
+    Verilated::traceEverOn (true);
+    m_trace = new VerilatedFstC;
+    dut->trace (m_trace, 99);
+    m_trace->open ("waveform.fst");
+    std::cout<<"Dumping waveform to waveform.fst"<<std::endl;
+  }
 
   XHEEP_CmdLineOptions* cmd_lines_options = new XHEEP_CmdLineOptions(argc,argv);
 
@@ -72,7 +76,7 @@ int main (int argc, char * argv[])
   dut->jtag_tdi_i           = 0;
 
   dut->eval();
-  m_trace->dump(sim_time);
+  if (m_trace) m_trace->dump(sim_time);
 
   dut->rst_ni               = 1;
   dut->boot_select_i        = boot_sel;
@@ -128,7 +132,7 @@ int main (int argc, char * argv[])
     exit_val = 2; // exit 2 to indicate successful run but premature termination
   }
 
-  m_trace->close();
+  if (m_trace) { m_trace->close(); delete m_trace; }
   delete dut;
   delete cmd_lines_options;
 

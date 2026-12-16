@@ -222,6 +222,12 @@ def heepmatch_config():
 
     # External slaves memory map
     ext_xbar_slaves = {
+        # conv_acc: registers at +0x0, private 32 KiB L1 (MATCH "L1") at +0x10000.
+        # 128 KiB window: the slave decodes addr[16] (regs/L1). See hw/ip/conv_acc/doc/spec.md.
+        "conv_acc": {
+            "offset": 0x00000000,
+            "length": 0x00020000,
+        },
         #     "slave_0": {
         #         "offset":    0x00000000,
         #         "length":    0x00010000,
@@ -250,7 +256,7 @@ def heepmatch_config():
 
     ao_spc_num = 1
 
-    external_interrupts = 0
+    external_interrupts = 1  # [0] conv_acc done -> PLIC EXT_INTR_0
 
     # Channels allowed to connect hw_fifo streaming accelerators
     hw_fifo_channels = []
