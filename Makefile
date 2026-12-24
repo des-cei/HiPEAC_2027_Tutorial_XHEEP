@@ -285,6 +285,12 @@ docker-build:
 	@$(LOGRUN) docker-build docker build --progress=plain --platform linux/amd64 -f docker/Dockerfile \
 		--build-arg MATCH_REV=$$(git rev-parse HEAD:third_party/match) -t $(DOCKER_IMAGE) .
 
+## Interactive shell in DOCKER_IMAGE with this repo mounted at /workspace/heepmatch
+## (:Z relabels the folder for SELinux hosts, ignored elsewhere)
+.PHONY: docker-run
+docker-run:
+	docker run -it --rm --platform linux/amd64 -v "$(ROOT_DIR)":/workspace/heepmatch:Z $(DOCKER_IMAGE)
+
 ## @section Utilities
 
 ## Update vendor submodules
