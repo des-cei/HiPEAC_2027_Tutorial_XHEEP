@@ -1,0 +1,9 @@
+# Build context of docker/Dockerfile (repo root). MATCH is cloned inside the build at MATCH_REV.
+**/.git
+.venv/
+build/
+hw/vendor/x-heep/sw/build/
+sw/applications/match_*/
+third_party/match/
+**/__pycache__/
+**/*.log

@@ -76,6 +76,11 @@ slightly different CPU cycle counts (outputs must still be `[CHECK] PASS`); reco
 
 ## 5. Notes for the Docker image (Phase 5)
 
+- **Draft in `docker/Dockerfile`, built with `make docker-build`** (`DOCKER_IMAGE=heepmatch:dev`;
+  passes `MATCH_REV` = the submodule pin, MATCH is cloned inside the build). Not built yet. It takes
+  the official image `v1.0.7` (pinned by digest), deletes the CORE-V GCC (~1.9 GB of the ~4.1 GB
+  compressed image; we use `riscv32-unknown-elf`) and flattens it, builds MATCH/TVM in a throwaway stage and
+  copies only the runtime files to `/opt/match` (`MATCH_DIR=/opt/match/src`, honoured by `scripts/match_env.sh`).
 - Base: `ghcr.io/x-heep/x-heep/x-heep-toolchain:<tag>`; pin the release matching the vendored X-HEEP
   (`rev ba927f1…` in `hw/vendor/x-heep.vendor.hjson`), never `latest`. Its dockerfile is in
   `hw/vendor/x-heep/util/docker/`: Debian 12, Verilator 5.040 and Verible under `/tools`,
@@ -87,8 +92,8 @@ slightly different CPU cycle counts (outputs must still be `[CHECK] PASS`); reco
   as in development, and note its version (`riscv32-unknown-elf-gcc --version`).
 - Layers to add (CLAUDE.md, "Delivery"): apt extras for TVM (`llvm-14-dev`, `libedit-dev`,
   `libncurses-dev`, `clang`, `cmake`, a Python 3.10), then MATCH via
-  `PYTHON=python3.10 MATCH_VENV=/opt/match/venv scripts/build_match.sh`, then this repo with
-  `make verilator-build` already run. Do not install MATCH into the `x-heep` conda env.
+  `PYTHON=python3.10 MATCH_VENV=/opt/match/venv scripts/build_match.sh`, no repo copy: the repo is
+  mounted at `/workspace/heepmatch`, participants run `make mcu-gen verilator-build` themselves. Do not install MATCH into the `x-heep` conda env.
 - `scripts/match_env.sh` honours `MATCH_VENV`; make sure the image sets it (`/opt/match/venv`).
 - Everything must work offline inside the image: MATCH/ZigZag write scratch files relative to the cwd
   (our `compile.py` runs them from `build/match/work`), nothing downloads at run time.

@@ -4,6 +4,7 @@
 # first error with some context.
 #
 # Usage:  scripts/logrun.sh <name> <command> [args...]
+# On a terminal, a live status line shows elapsed time and the last log line.
 # Env:    VERBOSE=1     also stream the full output to the terminal
 #         UART_LOG=path print this file after a successful run (simulations)
 
@@ -16,12 +17,33 @@ log="$logdir/$name.log"
 mkdir -p "$logdir"
 
 start=$(date +%s)
+rc=
 if [ "${VERBOSE:-0}" = "1" ]; then
     "$@" 2>&1 | tee "$log"
+elif [ -t 1 ]; then
+    : > "$log"
+    # Status line in the background; the command stays in the foreground so Ctrl-C reaches it.
+    (
+        while kill -0 $$ 2>/dev/null; do
+            cols=$(tput cols 2>/dev/null || echo 80)
+            last=$(tail -n1 "$log" | tr -d '\r' | tr '\t' ' ')
+            line="⏳ $name $(( $(date +%s) - start ))s | $last"
+            printf '\r\033[K%s' "${line:0:cols-1}"
+            sleep 1
+        done
+    ) &
+    status_pid=$!
+    trap 'kill $status_pid 2>/dev/null; printf "\r\033[K"' EXIT
+    trap 'exit 130' INT TERM
+    "$@" > "$log" 2>&1
+    rc=$?
+    kill $status_pid 2>/dev/null; wait $status_pid 2>/dev/null
+    printf '\r\033[K'
+    trap - EXIT
 else
     "$@" > "$log" 2>&1
 fi
-rc=$?
+rc=${rc:-$?}
 secs=$(( $(date +%s) - start ))
 rel_log="${log#$root/}"
 

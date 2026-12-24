@@ -278,6 +278,13 @@ conv_acc-soc-test:
 conv_acc-model-test:
 	@bash -c '$(MATCH_ENV) $(LOGRUN) conv_acc-model-test python3 hw/ip/conv_acc/model/test_conv_acc_model.py'
 
+## Participant Docker image (docker/Dockerfile); MATCH is cloned at the commit pinned by the submodule
+DOCKER_IMAGE ?= heepmatch:dev
+.PHONY: docker-build
+docker-build:
+	@$(LOGRUN) docker-build docker build --progress=plain --platform linux/amd64 -f docker/Dockerfile \
+		--build-arg MATCH_REV=$$(git rev-parse HEAD:third_party/match) -t $(DOCKER_IMAGE) .
+
 ## @section Utilities
 
 ## Update vendor submodules

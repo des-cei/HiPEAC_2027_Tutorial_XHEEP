@@ -58,7 +58,7 @@ models and runtime hooks connect a real SoC to the compiler.
    - A **bit-exact C reference model** of conv_acc exists from day one: golden outputs and fallback if RTL slips.
 2. **MATCH target:** a "GAP9-lite" X-HEEP target, X-HEEP SDK DMA for L2↔L1, X-HEEP timer for profiling.
 3. **Delivery: Docker image + VS Code Dev Container + X-HEEP IDE extension.** Participants never build TVM
-   or Verilator models live.
+   live (they do build the SoC Verilator model, in the X-HEEP part).
    - **Image:** `FROM ghcr.io/x-heep/x-heep/x-heep-toolchain:<tag>` (official X-HEEP image, `util/docker` in
      x-heep; pin the tag matching the X-HEEP version vendored in GR-HEEP, never `latest`). It already has
      Debian 12, Verilator 5.040, Verible, GCC/Clang RISC-V + CORE-V toolchains, and the `x-heep` conda env
@@ -66,7 +66,8 @@ models and runtime hooks connect a real SoC to the compiler.
      1. apt extras TVM needs (e.g. `llvm-dev`), cleaned up afterwards;
      2. MATCH (pinned commit) in **its own venv** (`/opt/match/venv`), TVM built once — do not install
         MATCH into the `x-heep` conda env;
-     3. this repo, with the Verilator model of our SoC **prebuilt**.
+     3. nothing else: the repo is **mounted** (`/workspace/heepmatch`), not copied, and participants
+        build the Verilator model themselves (`make mcu-gen verilator-build`, part of the X-HEEP tutorial).
    - **amd64 only** (upstream image hardcodes `linux/amd64`, Verible is x86_64). Apple Silicon runs it
      emulated, so keep simulations short and ship precomputed logs as fallback.
    - **Publish** our image on GHCR under `des-cei`, pinned tag; participants pull it before the session.
