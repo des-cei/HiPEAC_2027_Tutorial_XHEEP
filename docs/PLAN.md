@@ -76,8 +76,11 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
       (`docs/results.md`: 26.4× on the sum of layers with 32 KiB, 22.0× tiled with 4 KiB; both bit exact)
 
 ## Phase 5 — Packaging (Week 3)
-- [ ] `docker/Dockerfile`: `FROM ghcr.io/x-heep/x-heep/x-heep-toolchain:<pinned tag>` + apt extras for TVM
+- [x] `docker/Dockerfile`: `FROM ghcr.io/x-heep/x-heep/x-heep-toolchain:<pinned tag>` + apt extras for TVM
       + MATCH in `/opt/match/venv` with TVM prebuilt (repo mounted, Verilator model built by participants)
+      (verified 28 Dec 2026 on Linux: `heepmatch:dev` 2.52 GB download / 9.5 GB on disk; `make docker-run` as host
+      user, no root-owned files; in the container `verilator-build` 92 s, conv_acc-soc-test, solutions app, CPU-only
+      and conv_acc `match-run` all PASS with cycle counts identical to native)
 - [ ] Publish the image on GHCR under `des-cei` (pinned tag); check size and pull time
 - [ ] `.devcontainer/devcontainer.json`: our image + X-HEEP IDE extension (pinned version) auto-installed
 - [ ] VS Code tasks: "MATCH: compile model", "MATCH: compile with conv_acc"

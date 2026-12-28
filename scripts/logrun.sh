@@ -58,7 +58,7 @@ if [ "$rc" -eq 0 ]; then
     grep -a -h -E "Simulation finished after [0-9]+ clock cycles|Program Finished with value" "$log" | sed 's/^/   /'
     if [ -n "${UART_LOG:-}" ] && [ -f "$UART_LOG" ]; then
         echo "   --- UART output ---"
-        sed 's/^/   | /' "$UART_LOG"
+        tr -d '\r' < "$UART_LOG" | sed 's/^/   | /'
     fi
     exit 0
 fi

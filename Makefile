@@ -286,10 +286,15 @@ docker-build:
 		--build-arg MATCH_REV=$$(git rev-parse HEAD:third_party/match) -t $(DOCKER_IMAGE) .
 
 ## Interactive shell in DOCKER_IMAGE with this repo mounted at /workspace/heepmatch
-## (:Z relabels the folder for SELinux hosts, ignored elsewhere)
+## (:Z relabels the folder for SELinux hosts, ignored elsewhere).
+## Runs as your host user, not root, so files written into the repo stay yours; HOME (caches,
+## e.g. FuseSoC) lives in the gitignored build/home. Rootless Podman: use --userns=keep-id instead.
 .PHONY: docker-run
 docker-run:
-	docker run -it --rm --platform linux/amd64 -v "$(ROOT_DIR)":/workspace/heepmatch:Z $(DOCKER_IMAGE)
+	@mkdir -p "$(ROOT_DIR)/build/home"
+	docker run -it --rm --platform linux/amd64 \
+		--user $$(id -u):$$(id -g) -e HOME=/workspace/heepmatch/build/home \
+		-v "$(ROOT_DIR)":/workspace/heepmatch:Z $(DOCKER_IMAGE)
 
 ## @section Utilities
 

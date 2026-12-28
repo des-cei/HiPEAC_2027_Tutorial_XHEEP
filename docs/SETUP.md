@@ -77,7 +77,8 @@ slightly different CPU cycle counts (outputs must still be `[CHECK] PASS`); reco
 ## 5. Notes for the Docker image (Phase 5)
 
 - **Draft in `docker/Dockerfile`, built with `make docker-build`** (`DOCKER_IMAGE=heepmatch:dev`;
-  passes `MATCH_REV` = the submodule pin, MATCH is cloned inside the build). Not built yet. It takes
+  passes `MATCH_REV` = the submodule pin, MATCH is cloned inside the build). Built and checked on Linux
+  (28 Dec 2026): section 4 checks pass in the container with the same cycle counts as native; `verilator-build` 92 s. It takes
   the official image `v1.0.7` (pinned by digest), deletes the CORE-V GCC (~1.9 GB of the ~4.1 GB
   compressed image; we use `riscv32-unknown-elf`) and flattens it, builds MATCH/TVM in a throwaway stage and
   copies only the runtime files to `/opt/match` (`MATCH_DIR=/opt/match/src`, honoured by `scripts/match_env.sh`).
