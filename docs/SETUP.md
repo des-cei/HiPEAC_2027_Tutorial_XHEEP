@@ -102,3 +102,23 @@ slightly different CPU cycle counts (outputs must still be `[CHECK] PASS`); reco
   `hw/vendor/patches/x-heep/tb_optional_trace.patch` (FST waveform only with `+trace`; without it a MATCH
   app simulation is ~20× slower). Re-vendoring X-HEEP must keep it.
 - Acceptance test inside the container: the table in section 4, top to bottom.
+
+## 6. Dev container (VS Code)
+
+- `.devcontainer/devcontainer.json`: image `heepmatch:dev` (build it first with `make docker-build`;
+  switch to the GHCR tag once published), repo mounted at `/workspace/heepmatch` as in `make docker-run`,
+  `remoteUser: heep` (UID 1000 user added in the Dockerfile; on Linux VS Code remaps it to your UID, so
+  files stay yours), X-HEEP IDE `luigigiuffrida98.x-heep-ide-alpha@0.19.0` + Python, and
+  `xheep.envSetup = source /etc/profile.d/env.sh` (what the extension's own container template sets).
+- VS Code: **Dev Containers: Reopen in Container**. The first open downloads the VS Code server and
+  the extensions (network needed once: participants must open it before the session).
+- `.vscode/tasks.json` (**Terminal: Run Task**): "MATCH: compile model", "MATCH: compile with conv_acc",
+  and "compile + run" variants (`make match-compile` / `make match-run` with `MATCH_TARGET`). The compile
+  tasks leave the app in `sw/applications/match_tiny_cnn_<target>`, which the extension builds and runs.
+- Checked 29 Dec 2026 on Linux (VS Code 1.151): the container starts as `heep`, the extension's
+  environment check finds every tool in the image (Python env, `/tools/riscv`, Verilator 5.040, Verible;
+  no pull of its own container) and picks `config/mcu-gen-config.py`; `make match-run
+  MATCH_TARGET=xheep_conv_acc` in the container gives 551,402 cycles, PASS, and no file in the repo
+  ends up owned by anyone but the host user.
+- Also checked from the VS Code GUI: the task "MATCH: compile with conv_acc", then the extension's Run on
+  `match_tiny_cnn_xheep_conv_acc`: UART shows PASS, 551,402 cycles (identical to `make match-run`).

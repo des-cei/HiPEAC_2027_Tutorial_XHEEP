@@ -1,0 +1,36 @@
+// MATCH steps, which the X-HEEP IDE extension does not know about. "Terminal: Run Task".
+// The compile tasks generate the app sw/applications/match_tiny_cnn_<target>; build and run it
+// with the extension (Applications view) or with the "compile + run" tasks. Full logs: build/logs/.
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "MATCH: compile model",
+			"detail": "CPU only (Part A) -> sw/applications/match_tiny_cnn_xheep",
+			"type": "shell",
+			"command": "make match-compile MATCH_TARGET=xheep",
+			"problemMatcher": []
+		},
+		{
+			"label": "MATCH: compile with conv_acc",
+			"detail": "convs offloaded to conv_acc (Part B) -> sw/applications/match_tiny_cnn_xheep_conv_acc",
+			"type": "shell",
+			"command": "make match-compile MATCH_TARGET=xheep_conv_acc",
+			"problemMatcher": []
+		},
+		{
+			"label": "MATCH: compile + run (CPU only)",
+			"detail": "compile, build the app, simulate in Verilator, check against the golden output",
+			"type": "shell",
+			"command": "make match-run MATCH_TARGET=xheep",
+			"problemMatcher": []
+		},
+		{
+			"label": "MATCH: compile + run with conv_acc",
+			"detail": "compile, build the app, simulate in Verilator, check against the golden output",
+			"type": "shell",
+			"command": "make match-run MATCH_TARGET=xheep_conv_acc",
+			"problemMatcher": []
+		}
+	]
+}

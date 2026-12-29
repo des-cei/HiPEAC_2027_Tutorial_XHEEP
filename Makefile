@@ -278,6 +278,18 @@ conv_acc-soc-test:
 conv_acc-model-test:
 	@bash -c '$(MATCH_ENV) $(LOGRUN) conv_acc-model-test python3 hw/ip/conv_acc/model/test_conv_acc_model.py'
 
+## Hands-on tasks (handson/): check-<task> says whether a task is done (e.g. make check-B1);
+## checkpoint-<task> solves every earlier task from the solutions branch, to start <task> from there;
+## check-all runs every check (must pass on the solutions branch)
+HANDSON_CHECKS = B1
+.PHONY: check-all
+check-%:
+	@$(ROOT_DIR)/handson/check.sh $*
+checkpoint-%:
+	@$(ROOT_DIR)/handson/checkpoint.sh $*
+check-all:
+	@rc=0; for t in $(HANDSON_CHECKS); do $(ROOT_DIR)/handson/check.sh $$t || rc=1; done; exit $$rc
+
 ## Participant Docker image (docker/Dockerfile); MATCH is cloned at the commit pinned by the submodule
 DOCKER_IMAGE ?= heepmatch:dev
 .PHONY: docker-build

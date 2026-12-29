@@ -1,0 +1,7 @@
+# Hands-on tasks in order: <task id> <file participants edit, or - for run-only tasks>
+# Used by checkpoint.sh (restores the files of earlier tasks from the solutions branch).
+# A tasks: to be filled in when Part A gaps are cut.
+B1 match_target/conv_acc/patterns.py
+B2 match_target/conv_acc/module.py
+B3 match_target/conv_acc/cost_model.py
+B4 -

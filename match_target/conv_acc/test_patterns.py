@@ -40,29 +40,34 @@ def offloaded_pattern(mod):
     return None
 
 
+# What to look at when a case fails; printed by `make check-B1`
+TOO_STRICT = "conv_acc can run this layer but it stays on the CPU: one of your checks rejects too much"
 CASES = [
-    # (description, kwargs, expected pattern)
-    ("tiny_cnn conv2: 8->16, uint8", dict(c=8, k=16), "conv2d_u8"),
-    ("int8 input", dict(in_dtype="int8"), "conv2d_s8"),
-    ("int8 output", dict(out_dtype="int8"), "conv2d_u8"),
-    ("no padding", dict(pad=0), "conv2d_u8"),
-    ("5x5 kernel", dict(kernel=5, pad=2), None),
-    ("1x1 kernel", dict(kernel=1, pad=0), None),
-    ("stride 2", dict(stride=2), None),
-    ("padding 2", dict(pad=2), None),
-    ("K=6 (not a multiple of 4)", dict(k=6), None),
-    ("depthwise (groups=C)", dict(c=8, k=8, groups=8), None),
-    ("per-tensor scale", dict(per_channel=False), None),
+    # (description, kwargs, expected pattern, hint if it fails)
+    ("tiny_cnn conv2: 8->16, uint8", dict(c=8, k=16), "conv2d_u8", TOO_STRICT),
+    ("int8 input", dict(in_dtype="int8"), "conv2d_s8", TOO_STRICT),
+    ("int8 output", dict(out_dtype="int8"), "conv2d_u8", TOO_STRICT),
+    ("no padding", dict(pad=0), "conv2d_u8", TOO_STRICT + " (padding 0 is allowed)"),
+    ("5x5 kernel", dict(kernel=5, pad=2), None, "conv_acc only has a 3x3 kernel: check a.kernel_size"),
+    ("1x1 kernel", dict(kernel=1, pad=0), None, "conv_acc only has a 3x3 kernel: check a.kernel_size"),
+    ("stride 2", dict(stride=2), None, "conv_acc only does stride 1: check a.strides (and a.dilation)"),
+    ("padding 2", dict(pad=2), None, "padding must be 0 or 1 on every side: check every value of a.padding"),
+    ("K=6 (not a multiple of 4)", dict(k=6), None,
+     "K (output channels, weight shape[0]) must be a multiple of CONV_ACC_PE"),
+    ("depthwise (groups=C)", dict(c=8, k=8, groups=8), None, "conv_acc needs groups == 1"),
+    ("per-tensor scale", dict(per_channel=False), None, "scale and bias must have one value per output channel"),
 ]
 
 
 def main():
     fails = 0
-    for desc, kw, expected in CASES:
+    for desc, kw, expected, hint in CASES:
         got = offloaded_pattern(conv_layer(**kw))
         ok = got == expected
         fails += not ok
         print(f"{'OK  ' if ok else 'FAIL'} {desc:32s} -> {got or 'CPU'}" + ("" if ok else f" (expected {expected or 'CPU'})"))
+        if not ok:
+            print(f"     hint: {hint}")
     print("conv_acc pattern checks:", "PASS" if not fails else f"{fails} FAILED")
     return 1 if fails else 0
 

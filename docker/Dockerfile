@@ -64,6 +64,12 @@ ENV MATCH_VENV=/opt/match/venv \
     MATCH_DIR=/opt/match/src \
     COMPILER_PREFIX=riscv32-unknown-
 
+# Non-root user `heep` (UID 1000): the dev container's remoteUser (VS Code remaps its UID/GID to
+# the host user's on Linux, so files written into the mounted repo stay the user's), and the name
+# `make docker-run` shows for UID 1000. git: the mounted repo belongs to the host user, not to the
+# container user, so trust every folder system-wide (the official image only did it for root).
+RUN useradd -m -u 1000 -U -s /bin/bash heep && git config --system --add safe.directory '*'
+
 WORKDIR /workspace/heepmatch
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

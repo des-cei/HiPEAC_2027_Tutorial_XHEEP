@@ -1,0 +1,34 @@
+// Dev container for Hands-on 2.2: our image (X-HEEP tools + MATCH/TVM prebuilt) + the X-HEEP IDE
+// extension. VS Code: "Dev Containers: Reopen in Container". The repo is mounted, not copied.
+{
+	"name": "HiPEAC 2027 Hands-on 2.2 (X-HEEP + MATCH)",
+	// Local build (`make docker-build`) until the image is published on GHCR under des-cei
+	"image": "heepmatch:dev",
+	// amd64 only: Apple Silicon runs it emulated
+	"runArgs": ["--platform=linux/amd64"],
+	// Same path as `make docker-run`
+	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace/heepmatch,type=bind",
+	"workspaceFolder": "/workspace/heepmatch",
+	// Non-root user of the image; on Linux VS Code remaps its UID/GID to yours, so files written
+	// into the repo stay yours (the container would otherwise run as root)
+	"remoteUser": "heep",
+	"updateRemoteUserUID": true,
+	// VS Code, its tasks and the extension inherit the environment of a login shell: the image's
+	// /etc/profile.d/env.sh activates the x-heep conda env and puts the tools on PATH
+	"userEnvProbe": "loginInteractiveShell",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				// Pinned: alpha, the dry run must use exactly this version
+				"luigigiuffrida98.x-heep-ide-alpha@0.19.0",
+				"ms-python.python"
+			],
+			"settings": {
+				// What the extension's own X-HEEP container template sets
+				"xheep.envSetup": "source /etc/profile.d/env.sh",
+				// match_target/ imports tvm and match from the MATCH venv
+				"python.defaultInterpreterPath": "/opt/match/venv/bin/python"
+			}
+		}
+	}
+}

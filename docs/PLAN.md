@@ -82,18 +82,16 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
       user, no root-owned files; in the container `verilator-build` 92 s, conv_acc-soc-test, solutions app, CPU-only
       and conv_acc `match-run` all PASS with cycle counts identical to native)
 - [ ] Publish the image on GHCR under `des-cei` (pinned tag); check size and pull time
-- [ ] `.devcontainer/devcontainer.json`: our image + X-HEEP IDE extension (pinned version) auto-installed
-- [ ] VS Code tasks: "MATCH: compile model", "MATCH: compile with conv_acc"
-- [ ] Test that the X-HEEP IDE extension uses the tools inside our image (no pull of its own container)
+- [x] `.devcontainer/devcontainer.json`: our image + X-HEEP IDE extension (pinned version) auto-installed
+      (29 Dec 2026, Linux: starts as `heep`, extension 0.19.0 installed, its env check passes with the image's tools; see SETUP.md §6)
+- [x] VS Code tasks: "MATCH: compile model", "MATCH: compile with conv_acc"
+      (29 Dec 2026: run from VS Code in the dev container; plus "compile + run" variants)
+- [x] Test that the X-HEEP IDE extension uses the tools inside our image (no pull of its own container)
       and builds/simulates our modified SoC (with conv_acc)
+      (29 Dec 2026, Linux, 0.19.0: env check uses the image's tools; Run on match_tiny_cnn_xheep_conv_acc
+      gives PASS, 551,402 cycles, same as `make match-run`)
 - [ ] Test on clean machines: Linux; Windows (Docker Desktop + WSL2); macOS Intel and Apple Silicon (emulated amd64, check speed)
 - [ ] "Before the tutorial" instructions: install Docker + VS Code, pull the image in advance (conference wifi)
-
-### Questions for the X-HEEP IDE authors (Luigi Giuffrida, Alessandro Varaldi)
-1. Inside our container (built on the X-HEEP image), does the extension just use the tools it finds,
-   or does it try to pull its own X-HEEP container?
-2. Does it build/simulate a GR-HEEP-based SoC with an added accelerator (conv_acc) without problems?
-3. Which extension version should we pin for mid-January?
 
 ## Phase 6 — Teaching material (Weeks 3–4)
 Format and task list: see "Hands-on format" in CLAUDE.md.
