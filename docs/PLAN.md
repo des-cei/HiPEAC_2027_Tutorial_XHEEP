@@ -96,9 +96,11 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
 ## Phase 6 — Teaching material (Weeks 3–4)
 Format and task list: see "Hands-on format" in CLAUDE.md.
 - [ ] Lab guide skeleton + concepts section (can start now, before the code is final)
-- [ ] `solutions` branch = the working code from Phases 3–4
+- [x] `solutions` branch = the working code from Phases 3–4 (created 29 Dec 2026 at 90abcff; push both branches)
 - [ ] `main`: cut the gaps (`TODO(A1)`…`TODO(B4)`), 3–15 lines each, with hints and § references
       (after the first gap: create the `cut-gap` skill; after the first task page: the `lab-guide-page` skill)
+      Done: B1 (`patterns.py`; check-B1 fails on main with hints, passes on solutions and after checkpoint-B2;
+      main still runs end to end, 551,402 cycles PASS); `cut-gap` skill written
 - [ ] `make check-<task>` for every task, with actionable messages; `make check-all` passes on `solutions`
 - [ ] `make checkpoint-<task>` for every task
 - [ ] Lab guide: one page per task (goal, file, background, what to fill, hints, expected output, check),
