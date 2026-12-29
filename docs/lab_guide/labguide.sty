@@ -1,0 +1,45 @@
+% Layout of the Hands-on 2.2 lab guide. Every task page uses the same blocks (CLAUDE.md):
+%   \task{B1}{Title}{file to edit}{minutes}  then  \Goal \Background \Fill \Hints \Expected \TaskCheck
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{labguide}
+\RequirePackage[a4paper,margin=2cm]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern,inconsolata,xcolor,booktabs,enumitem,listings,tikz,fontawesome5}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,fit}
+
+\definecolor{heep}{HTML}{1F5FAD}
+\definecolor{termbg}{HTML}{F3F4F6}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+
+% Task header: id, title, file (empty: none), time. \tref{B1} prints a linked §B1
+\newcommand{\task}[4]{%
+  \clearpage
+  \phantomsection\addcontentsline{toc}{subsection}{#1 \quad #2}%
+  \begin{tcolorbox}[colback=heep,colframe=heep,coltext=white,arc=1mm,boxsep=1mm]
+    {\Large\bfseries #1\quad #2}\hfill{\faClock[regular]~#4}\\[2pt]
+    \ifx&#3&\else\faFile*[regular]~\texttt{#3}\fi
+  \end{tcolorbox}\label{sec:#1}}
+
+\newcommand{\tref}[1]{\hyperref[sec:#1]{\S#1}}
+
+% Run-in block headings
+\newcommand{\blockhead}[2]{\par{\color{heep}\bfseries #1~#2}\par\nobreak}
+\newcommand{\Goal}{\blockhead{\faBullseye}{Goal}}
+\newcommand{\Background}{\blockhead{\faBook}{Background}}
+\newcommand{\Fill}{\blockhead{\faEdit[regular]}{What to fill in}}
+\newcommand{\Hints}{\blockhead{\faLightbulb[regular]}{Hints}}
+\newcommand{\Expected}{\blockhead{\faEye[regular]}{Expected output}}
+\newcommand{\TaskCheck}{\blockhead{\faCheckCircle[regular]}{Check}}
+
+% Code and terminal output
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces,upquote,
+  showstringspaces=false,breaklines,literate={✅}{{\faCheck}}1 {❌}{{\faTimes}}1 {→}{{$\to$}}1 {×}{{$\times$}}1 {§}{{\S}}1}
+\lstdefinestyle{py}{language=Python,keywordstyle=\color{heep}\bfseries,commentstyle=\color{gray}}
+\newtcblisting{term}{listing only,colback=termbg,colframe=termbg,arc=1mm,boxsep=0pt,before skip=3pt,after skip=3pt,
+  left=4pt,right=4pt,listing options={basicstyle=\ttfamily\footnotesize}}
+\newtcblisting{pycode}{listing only,colback=white,colframe=gray!40,arc=1mm,boxsep=0pt,before skip=3pt,after skip=3pt,
+  left=4pt,right=4pt,listing options={style=py,basicstyle=\ttfamily\footnotesize}}

@@ -1,0 +1,52 @@
+% conv_acc card: the hardware facts Part B turns into MATCH code.
+% Sources: hw/ip/conv_acc/doc/spec.md, match_target/conv_acc/cost_model.py (measured constants).
+\task{B0}{The conv\_acc card}{}{3 min}
+
+\Goal
+Know what conv\_acc can do. Tasks B1--B3 translate each fact below into something MATCH understands;
+you never need the RTL.
+
+\Background
+conv\_acc runs one quantized $3\times3$ conv layer, computing the same integer chain as TVM on the CPU,
+so offloading gives bit-identical results:
+\[
+  \mathit{out}[k] = \mathrm{clip}\big((\mathrm{conv}_{3\times3}(\mathit{in}, w)[k]\cdot \mathit{scale}[k]
+  + \mathit{bias}[k]) \gg \mathit{shift}\big) \quad\to\ \text{8 bit}
+\]
+
+\begin{center}
+\begin{tikzpicture}[font=\small, box/.style={draw,rounded corners,minimum height=8mm,align=center,fill=white},
+                    >=Stealth]
+  \node[box] (cpu) {CPU\\cv32e40px};
+  \node[box,right=5mm of cpu] (dma) {DMA};
+  \node[box,right=5mm of dma] (sram) {X-HEEP SRAM\\(MATCH: \texttt{XHEEP\_L2})};
+  \node[box,minimum width=40mm,minimum height=22mm,fill=heep!8,anchor=south west]
+       (acc) at ([xshift=12mm,yshift=-4mm]sram.south east) {};
+  \node[anchor=north] at (acc.north) {\bfseries conv\_acc};
+  \node[box,anchor=south west,font=\footnotesize] (l1) at ([shift={(2mm,2mm)}]acc.south west) {L1\\32 KiB};
+  \node[box,right=2mm of l1,font=\footnotesize] (pe) {4 PEs\\(4 output ch.)};
+  \draw[<->] (l1) -- (pe);
+  \draw[thick] ([yshift=-11mm]cpu.south west) coordinate (b0) -- (b0 -| acc.south east) node[right] {bus};
+  \foreach \n in {cpu,dma,sram,acc} \draw[<->] (\n.south) -- (\n.south |- b0);
+\end{tikzpicture}
+\end{center}
+The CPU writes the registers and the DMA copies data into L1; conv\_acc only reads and writes its own L1
+and raises an interrupt when done.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Fact} & \textbf{Value} & \textbf{Used in} \\
+\midrule
+Kernel, stride, dilation & $3\times3$, 1, 1 & B1 \\
+Padding & 0 or 1 on each side & B1 \\
+Data types & int8 weights; uint8/int8 in and out; int32 scale, bias per channel & B1 \\
+Output channels $K$ & multiple of 4 (weights packed in groups of 4) & B1 \\
+Private memory & L1, 32 KiB (inputs, weights, scale/bias, outputs) & B2 \\
+Parallelism & 4 PEs, one output channel each & B2 \\
+Compute cycles & $O_H \cdot O_W \cdot \lceil K/4 \rceil \cdot (9C + 4) + 2$ & B3 \\
+DMA transfer (measured) & $\approx$ 160 cycles per transfer + 1 per word & B3 \\
+Launch (measured) & $\approx$ 870 cycles: registers, start, wait for the interrupt & B3 \\
+\bottomrule
+\end{tabular}
+\end{center}

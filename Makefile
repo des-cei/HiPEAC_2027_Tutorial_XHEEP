@@ -290,6 +290,14 @@ checkpoint-%:
 check-all:
 	@rc=0; for t in $(HANDSON_CHECKS); do $(ROOT_DIR)/handson/check.sh $$t || rc=1; done; exit $$rc
 
+## Lab guide PDF (docs/lab_guide, LaTeX) -> build/lab_guide/lab_guide.pdf. Needs latexmk + TeX Live
+## (organisers only: participants get the PDF, so it is not in the Docker image)
+.PHONY: lab-guide
+lab-guide:
+	@mkdir -p $(BUILD_DIR)/lab_guide
+	@cd docs/lab_guide && $(LOGRUN) lab-guide latexmk -pdf -interaction=nonstopmode -halt-on-error \
+		-outdir=$(ROOT_DIR)/build/lab_guide lab_guide.tex
+
 ## Participant Docker image (docker/Dockerfile); MATCH is cloned at the commit pinned by the submodule
 DOCKER_IMAGE ?= heepmatch:dev
 .PHONY: docker-build
