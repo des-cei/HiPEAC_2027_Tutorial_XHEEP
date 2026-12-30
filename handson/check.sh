@@ -19,18 +19,28 @@ fail_python() {  # Python error: show where it is
     exit 1
 }
 
-case "$TASK" in
-B1)
-    python3 -m match_target.conv_acc.test_patterns >"$LOG" 2>&1
-    rc=$?
-    grep -aq "conv_acc pattern checks:" "$LOG" || fail_python
+run_cases() {  # <python module> <header printed by the test> <✅ message> <❌ message: N failures of M> <unit>
+    python3 -m "$1" >"$LOG" 2>&1
+    local rc=$?
+    grep -aq "$2" "$LOG" || fail_python
+    local n_ok n_fail
+    n_ok=$(grep -ac '^OK' "$LOG"); n_fail=$(grep -ac '^FAIL' "$LOG")
     if [ $rc -eq 0 ]; then
-        echo "✅ check-B1: conv_acc takes exactly the conv layers it can run ($(grep -ac '^OK' "$LOG") cases)"
+        echo "✅ check-$TASK: $3 ($n_ok $5)"
     else
-        echo "❌ check-B1: $(grep -ac '^FAIL' "$LOG") of $(grep -ac '^OK\|^FAIL' "$LOG") layers go to the wrong place"
+        echo "❌ check-$TASK: $n_fail of $((n_ok + n_fail)) $4"
         grep -a -A1 '^FAIL' "$LOG" | grep -av '^--' | sed 's/^/   /'
     fi
-    exit $rc ;;
+    exit $rc
+}
+
+case "$TASK" in
+B1)
+    run_cases match_target.conv_acc.test_patterns "conv_acc pattern checks:" \
+        "conv_acc takes exactly the conv layers it can run" "layers go to the wrong place" cases ;;
+B2)
+    run_cases match_target.conv_acc.test_module "conv_acc module checks:" \
+        "MATCH sees conv_acc's L1 and its 4 PEs" "checks fail" checks ;;
 *)
     echo "check-$TASK: no check for this task yet"; exit 2 ;;
 esac

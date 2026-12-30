@@ -102,23 +102,27 @@ docs/lab_guide/       lab guide sources (Markdown or LaTeX) + `make lab-guide` �
 
 ## Hands-on format: placeholders, checks, checkpoints, lab guide
 
-Participants complete small gaps in otherwise working code, guided by a PDF lab guide.
+Participants follow a **tutorial** (decided 30 Dec 2026): in otherwise working code they paste small
+given snippets, and a PDF lab guide explains what they pasted and why the hardware needs it.
 
-- **Small gaps only.** Each task asks for 3–15 lines; never a whole file. Build glue, runtime,
+- **Small snippets only.** Each task pastes 2–15 lines; never a whole file. Build glue, runtime,
   model, hardware and everything not being taught are given and working.
-- **Marker style:** `TODO(<task id>)` (e.g. `TODO(B2)`) with a short comment block: what to write,
-  a hint, and the lab guide section (`§B2`). Leave a commented-out example shape where it helps,
-  never the answer. Same marker in Python and C so VS Code's TODO list shows them all.
+- **Tutorial format.** Each task is a paste block
+  `# TODO(<task>): paste handson/snippets/<task>_<what>.py here, replacing this block (lab guide §<task>).`
+  plus one line on what it does, ending in a stub line that keeps `main` building and running.
+  Participants copy the snippet in VS Code (a PDF loses Python indentation). The lab guide prints the
+  same file, explains it line by line, and ends with a predict-then-run experiment from a real run.
+  Same marker in Python and C so VS Code's TODO list shows them all.
 - **Check per task:** `make check-<task id>` (e.g. `make check-A1`) prints ✅ or a specific,
   actionable message (wrong memory size, pattern matches no layer, output ≠ golden, …).
 - **Checkpoints:** `make checkpoint-<task id>` copies in the solution up to (not including) that
   task, so a participant stuck earlier can continue.
-- **Branches:** `main` = skeletons with TODOs + infrastructure; `solutions` = completed files.
-  Every TODO on `main` must have its solution on `solutions`, and `make check-all` must pass there.
-  Keep the two branches in sync (any change to given code goes to both).
+- **Branches:** `main` = paste blocks + snippets + infrastructure; `solutions` = completed files.
+  `make check-snippets` (`main` + snippets == `solutions`) must pass on `main`, and `make check-all`
+  must pass on `solutions`. Given-code changes: commit on `main`, cherry-pick to `solutions`.
 
 ### Tasks (first cut; adjust once the code exists)
-| Task | File | Participants write |
+| Task | File | Participants paste + understand |
 |---|---|---|
 | A1 | `match_target/xheep/target.py` | `xheep` MatchTarget: name, host memory, no ExecModules |
 | A2 | — (run) | compile, build, simulate; check output + baseline cycles |
@@ -133,8 +137,9 @@ Participants complete small gaps in otherwise working code, guided by a PDF lab 
 - Lives in `docs/lab_guide/`, versioned with the code; `make lab-guide` builds the PDF.
 - Sections: setup (pull image, open dev container) → concepts (X-HEEP memory map, MATCH pieces,
   with figures) → Part A tasks → Part B tasks → troubleshooting.
-- **Every task uses the same layout:** goal → file to edit → background (short, with a figure) →
-  what to fill in → hints → expected output → check command.
+- **Every task uses the same layout:** goal → file to edit → background (the idea, a figure, a
+  worked example) → paste (the snippet file) → what you pasted (line by line) → check → run it →
+  experiment (predict, then run).
 - File names, snippets and expected outputs are taken from the real code and real runs, never
   written from memory; regenerate them whenever the code changes.
 
@@ -166,8 +171,8 @@ Participants complete small gaps in otherwise working code, guided by a PDF lab 
 - **Project skills** live in `.claude/skills/<name>/SKILL.md` (versioned). Create each one only after
   the procedure has been done once for real, from the commands actually used:
   - `sim-check` (after Phase 0): build SoC + app, run Verilator, compare with golden, record cycles in `docs/results.md`
-  - `cut-gap` (after the first gap in Phase 6): solution → `TODO(Xn)` on `main`, keep `solutions` in sync,
-    add `make check-Xn` and `make checkpoint-Xn`
+  - `cut-gap` (after the first gap in Phase 6): solution → snippet + paste block `TODO(Xn)` on `main`,
+    keep `solutions` = `main` + snippets, add `make check-Xn` and `make checkpoint-Xn`
   - `lab-guide-page` (after the first task page): task page in the fixed layout, expected output from a real run
 - Tick the checkboxes in `docs/PLAN.md` as tasks are completed (and only when verified).
 
