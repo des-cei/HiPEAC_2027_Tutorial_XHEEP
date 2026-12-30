@@ -31,23 +31,27 @@ def _shape(expr):
 def conv_acc_supports(node):
     """additional_checks: node is the last op of the match (the final cast)."""
     conv = add_checks_get_first_op(node, "nn.conv2d")
-    a = conv.attrs
-    if [int(v) for v in a.kernel_size] != [3, 3]:
-        return False
-    if [int(v) for v in a.strides] != [1, 1] or [int(v) for v in a.dilation] != [1, 1]:
-        return False
+    a = conv.attrs  # Conv2DAttrs of the conv: kernel_size, strides, dilation, padding, groups, layouts
+    inp, wgt = conv.args
+    k = _shape(wgt)[0]  # output channels (weights are OIHW)
+    # Given: checks conv_acc shares with any NCHW int8 conv
     if int(a.groups) != 1 or a.data_layout != "NCHW" or a.kernel_layout != "OIHW":
         return False
-    if any(int(p) not in (0, 1) for p in a.padding):
-        return False
-    inp, wgt = conv.args
     if inp.checked_type.dtype not in ("uint8", "int8") or wgt.checked_type.dtype != "int8":
         return False
     if _shape(inp)[0] != 1:
         return False
-    k = _shape(wgt)[0]
-    if k % CONV_ACC_PE != 0:  # keeps the packed weight layout the same size as OIHW
+
+    # conv_acc's own limits (conv_acc card §B0)
+    if [int(v) for v in a.kernel_size] != [3, 3]:
         return False
+    if [int(v) for v in a.strides] != [1, 1] or [int(v) for v in a.dilation] != [1, 1]:
+        return False
+    if any(int(p) not in (0, 1) for p in a.padding):
+        return False
+    if k % CONV_ACC_PE != 0:
+        return False
+
     if node.attrs.dtype not in ("uint8", "int8"):
         return False
     # scale and bias: one int32 per output channel

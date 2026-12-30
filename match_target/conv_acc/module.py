@@ -26,11 +26,11 @@ class ConvAcc(ExecModule):
         return conv_acc_patterns()
 
     def module_memories(self):
-        # lowest level first; the level above (XHEEP_L2) is the host memory
+        # conv_acc's private SRAM: its only memory level (XHEEP_L2 above it belongs to the host)
         return [MemoryInst(name="CONV_ACC_L1", k_bytes=self.l1_kb, sw_controlled=True)]
 
     def zigzag_optimal_spatial_mapping_def(self, match_node=None, pattern_name="conv2d_u8"):
-        # 4 PEs, each one output channel
+        # the PEs unroll the K loop: each computes one output channel
         return [("K", CONV_ACC_PE)]
 
     def zigzag_cost_model(self):
