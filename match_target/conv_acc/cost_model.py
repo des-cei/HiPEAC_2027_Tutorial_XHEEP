@@ -67,18 +67,18 @@ class ConvAccCostModel(ZigZagMatchCostModel):
         return temporal_mapping_dict, valid
 
     def def_transfer_cost(self):
+        # DMA cycles to move one tile of each operand between XHEEP_L2 and CONV_ACC_L1
         cost = {}
-        for op in self.operands:  # "I", "W", "O"
-            dims = self.layer.operand_dimensionality_order[op]  # outermost first
-            levels = self.size_per_mem_level[op]
-            tile = [levels[d][0] for d in dims]
-            full = [levels[d][-1] for d in dims]
+        for op in self.operands:  # "I" input, "W" weights, "O" output
+            dims = self.layer.operand_dimensionality_order[op]  # this operand's dims, outermost first
+            levels = self.size_per_mem_level[op]  # size of each dim per memory level: [L1, L2]
+            tile = [levels[d][0] for d in dims]   # the tile in CONV_ACC_L1
+            full = [levels[d][-1] for d in dims]  # the whole tensor in XHEEP_L2
             cost[op] = dma_cycles(tile, full, self.precision[op] // 8)
-        if DEBUG:
-            print(f"[conv_acc cost] tiles { {op: {d: self.tile(op, d) for d in self.size_per_mem_level[op]} for op in self.operands} } -> {cost}")
         return cost
 
     def def_innermost_loops_cost(self):
+        # one conv_acc run on the tiles in L1: the card's formula + the CPU's launch cost
         k, oy, ox = self.tile("O", "K"), self.tile("O", "OY"), self.tile("O", "OX")
         c = self.tile("W", "C")
         accel = oy * ox * ceil(k / CONV_ACC_PE) * (9 * c + 4) + CONV_ACC_T_FIXED
@@ -94,3 +94,7 @@ class ConvAccCostModel(ZigZagMatchCostModel):
         self.match_overall_latency = (MATCH_CYCLES_PER_LAYER + scale_bias + loads + stores
                                       + self.computational_iters * (MATCH_CYCLES_PER_TILE
                                                                     + self.innermost_loops_cost_per_it))
+        if DEBUG:
+            tiles = {op: {d: self.tile(op, d) for d in self.size_per_mem_level[op]} for op in self.operands}
+            print(f"[conv_acc cost] tiles {tiles} -> transfers {self.transfer_costs}, "
+                  f"run {self.innermost_loops_cost_per_it}, layer {self.match_overall_latency}")
