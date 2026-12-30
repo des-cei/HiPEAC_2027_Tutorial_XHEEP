@@ -41,6 +41,9 @@ B1)
 B2)
     run_cases match_target.conv_acc.test_module "conv_acc module checks:" \
         "MATCH sees conv_acc's L1 and its 4 PEs" "checks fail" checks ;;
+B3)
+    run_cases match_target.conv_acc.test_cost_model "conv_acc cost model checks:" \
+        "the cost model gives conv_acc's measured cycles" "checks fail" checks ;;
 *)
     echo "check-$TASK: no check for this task yet"; exit 2 ;;
 esac

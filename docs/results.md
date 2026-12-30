@@ -60,3 +60,19 @@ History of the model, for the B4 discussion:
   NCHW tensor cut along OX needs one copy per row.
 - Counting DMA transactions also changed ZigZag's choice for 4 KiB from OX tiles to OY/K tiles:
   conv1 24,836 → 19,562 cycles, conv2 142,995 → 105,707.
+
+Cost-model ablations for task B3 (30 Dec 2026, heepmatch in Verilator, all outputs PASS; predicted / measured
+per conv, total cycles):
+
+| Cost model | L1 | conv1 | conv2 | conv3 | conv_acc runs, DMA transactions | total |
+|---|---|---:|---:|---:|---|---:|
+| MATCH generic (both B3 stubs) | 32 KiB | 9.8e10 / 10,759 | 4.0e14 / 83,140 | 5.0e13 / 42,468 | 3, 15 | 551,402 |
+| MATCH generic (both B3 stubs) | 4 KiB | 6.1e9 / 28,443 | 1.6e12 / 202,526 | 3.1e12 / 51,865 | 24, 330 | 1,080,102 |
+| generic transfers + conv_acc run cost | 4 KiB | 17,560 / 28,428 | 101,264 / 142,957 | 49,984 / 51,850 | 16, 194 (column tiles 16×6) | 872,802 |
+| conv_acc model, DMA transaction cost 0 | 4 KiB | 17,240 / 19,562 | 100,944 / 105,707 | 49,664 / 51,846 | 16, 54 (same tiles) | 817,302 |
+| conv_acc model, launch cost 0 | 4 KiB | 16,000 / 19,562 | 98,144 / 105,707 | 48,424 / 51,846 | 16, 54 (same tiles) | 817,302 |
+| conv_acc model (solution) | 4 KiB | 19,480 / 19,562 | 105,104 / 105,707 | 51,904 / 51,846 | 16, 54 (row tiles 6×16) | 817,302 |
+
+At 32 KiB every layer fits whole, so the cost model cannot change the schedule, only the prediction. At 4 KiB
+the transfer cost decides the tile shape: without the per-transfer cost of the X-HEEP DMA, MATCH picks column
+tiles (one 2D transfer per channel, unaligned 6-byte rows) instead of row tiles (one 2D transfer, word rows).
