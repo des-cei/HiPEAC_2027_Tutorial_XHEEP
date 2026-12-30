@@ -67,22 +67,14 @@ class ConvAccCostModel(ZigZagMatchCostModel):
         return temporal_mapping_dict, valid
 
     def def_transfer_cost(self):
-        cost = {}
-        for op in self.operands:  # "I", "W", "O"
-            dims = self.layer.operand_dimensionality_order[op]  # outermost first
-            levels = self.size_per_mem_level[op]
-            tile = [levels[d][0] for d in dims]
-            full = [levels[d][-1] for d in dims]
-            cost[op] = dma_cycles(tile, full, self.precision[op] // 8)
-        if DEBUG:
-            print(f"[conv_acc cost] tiles { {op: {d: self.tile(op, d) for d in self.size_per_mem_level[op]} for op in self.operands} } -> {cost}")
-        return cost
+        # TODO(B3): paste handson/snippets/B3_transfer.py here, replacing this block (lab guide §B3).
+        # It tells ZigZag how many cycles the X-HEEP DMA needs to move one tile of each operand.
+        return super().def_transfer_cost()  # stub: MATCH's generic estimate, blind to the X-HEEP DMA
 
     def def_innermost_loops_cost(self):
-        k, oy, ox = self.tile("O", "K"), self.tile("O", "OY"), self.tile("O", "OX")
-        c = self.tile("W", "C")
-        accel = oy * ox * ceil(k / CONV_ACC_PE) * (9 * c + 4) + CONV_ACC_T_FIXED
-        return CONV_ACC_LAUNCH_CYCLES + accel
+        # TODO(B3): paste handson/snippets/B3_compute.py here, replacing this block (lab guide §B3).
+        # It tells ZigZag how many cycles one conv_acc run takes.
+        return super().def_innermost_loops_cost()  # stub: MATCH's generic estimate, blind to conv_acc
 
     def def_overall_execution(self):
         # the hooks block: nothing overlaps. Each operand is loaded once per tile of its own
@@ -94,3 +86,7 @@ class ConvAccCostModel(ZigZagMatchCostModel):
         self.match_overall_latency = (MATCH_CYCLES_PER_LAYER + scale_bias + loads + stores
                                       + self.computational_iters * (MATCH_CYCLES_PER_TILE
                                                                     + self.innermost_loops_cost_per_it))
+        if DEBUG:
+            tiles = {op: {d: self.tile(op, d) for d in self.size_per_mem_level[op]} for op in self.operands}
+            print(f"[conv_acc cost] tiles {tiles} -> transfers {self.transfer_costs}, "
+                  f"run {self.innermost_loops_cost_per_it}, layer {self.match_overall_latency}")

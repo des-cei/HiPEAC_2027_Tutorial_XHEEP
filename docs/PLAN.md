@@ -97,13 +97,17 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
 Format and task list: see "Hands-on format" in CLAUDE.md.
 - [ ] Lab guide skeleton + concepts section (can start now, before the code is final)
       Skeleton done (LaTeX, docs/lab_guide, `make lab-guide`); concepts not yet. Pages done: B0 (conv_acc card), B1, B2
-      (2 pages, worked example), tutorial layout; Setup has "How each task works"; `lab-guide-page` skill written
+      (2 pages, worked example), B3 (2 pages), tutorial layout; Setup has "How each task works"; `lab-guide-page` skill written
 - [x] `solutions` branch = the working code from Phases 3–4 (created 29 Dec 2026 at 90abcff; push both branches)
 - [ ] `main`: cut the gaps (`TODO(A1)`…`TODO(B4)`), 3–15 lines each, with hints and § references
       **30 Dec 2026: format changed to a tutorial** (user decision): each gap is a paste block naming a snippet
       in `handson/snippets/`; the lab guide prints the snippet, explains it line by line and adds a
       predict-then-run experiment. `make check-snippets`: main + snippets == solutions (cherry-pick, no merges).
       B1 and B2 converted and verified (pasted: check-B1/B2 ✅, 551,402 cycles; 4 KiB experiment 817,302).
+      B3 (`cost_model.py`: transfer + run cost; check-B3 = `test_cost_model.py`, real tiles vs measured cycles).
+      Stubs fall back to MATCH's generic model: 32 KiB still 551,402 (predictions ~1e11+), 4 KiB 1,080,102;
+      with B3: 817,302 and predictions within 1%. Experiment: generic transfers only → column tiles, 872,802.
+      Ablations in docs/results.md.
       (after the first gap: create the `cut-gap` skill; after the first task page: the `lab-guide-page` skill)
       Done: B1 (`patterns.py`; check-B1 fails on main with hints, passes on solutions and after checkpoint-B2;
       main still runs end to end, 551,402 cycles PASS); `cut-gap` skill written.

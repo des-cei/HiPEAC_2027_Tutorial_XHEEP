@@ -1,0 +1,110 @@
+% B3. Snippets: handson/snippets/B3_transfer.py, B3_compute.py (printed from the files). Outputs (30 Dec 2026,
+% dev container, B1+B2 pasted): make check-B3; expected latencies of make match-compile MATCH_TARGET=xheep_conv_acc
+% with the B3 stubs (97844726542 ...) and with B3 pasted (10838 / 83252 / 42580); 4 KiB runs: stubs 1,080,102
+% cycles (24 runs, 330 DMA), B3 817,302 (16 runs, 54 DMA); experiment = transfer stub only, 4 KiB: 872,802
+% cycles, 194 DMA, column tiles 16x6, conv2 142,957 (predicted 101,264). All in docs/results.md.
+\task{B3}{What a tile costs}{match\_target/conv\_acc/cost\_model.py}{12 min}
+
+\Goal
+Teach MATCH what moving a tile and running conv\_acc cost on heepmatch, so that it picks good tiles and
+predicts the cycles you measure.
+
+\Background
+\textbf{1. How MATCH picks a schedule.} For every offloaded layer, ZigZag tries many candidate schedules:
+tile sizes and loop orders that fit in \texttt{CONV\_ACC\_L1}. It asks the cost model for each one's latency
+and keeps the cheapest. The given \texttt{def\_overall\_execution} adds up a layer as
+\[
+\text{layer} = 400 + \text{scale/bias} + \sum_{\text{I,W}} \text{loads}\times\textbf{transfer} + \text{runs}\times\textbf{transfer}(\text{O})
+               + \text{runs}\times(1500 + \textbf{run})
+\]
+(400 and 1500: cycles of the generated C per layer and per tile). You write the two bold leaves:
+\textbf{transfer}, the cycles to move one tile of an operand, and \textbf{run}, the cycles of one conv\_acc run.
+
+\textbf{2. A DMA transfer is a 2D block.} The X-HEEP DMA costs about 160 cycles to start a transfer plus
+1 per word, or 1 per byte when rows are not word aligned (\tref{B0}). One transfer can copy many rows with a
+stride. Tensors are NCHW, so each channel is a 16$\times$16 plane stored row by row. Two tiles of conv2's
+input, each with 768 bytes (8 channels):
+\par{\centering
+\begin{tikzpicture}[x=1.4mm,y=1.4mm,font=\footnotesize]
+  \fill[heep!35] (0,10) rectangle (16,16);
+  \draw[gray!60,step=1] (0,0) grid (16,16); \draw (0,0) rectangle (16,16);
+  \node[below,align=center] at (8,0) {row tile: 6 rows $\times$ 16\\1 transfer, words: \textbf{352} cycles};
+  \begin{scope}[xshift=45mm]
+  \fill[orange!45] (0,0) rectangle (6,16);
+  \draw[gray!60,step=1] (0,0) grid (16,16); \draw (0,0) rectangle (16,16);
+  \node[below,align=center] at (8,0) {column tile: 16 rows $\times$ 6\\8 transfers, bytes: \textbf{2,048} cycles};
+  \end{scope}
+  \node[right,align=left] at (66,8) {one channel plane\\(16 rows of 16 bytes);\\the tile covers the\\same area in all\\8 channels};
+\end{tikzpicture}\par}
+Same data, same conv\_acc work, 6$\times$ the transfer cost. Only a cost model that knows the DMA can tell
+them apart. Real runs with conv\_acc's L1 set to 4 KiB, where MATCH has to tile:
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+cost model & conv2 predicted & conv2 measured & runs, DMA transfers & whole model \\
+\midrule
+MATCH generic (the stubs) & 1.6$\times10^{12}$ & 202,526 & 24, 330 & 1,080,102 \\
+conv\_acc's (after B3)     & 105,104 & 105,707 & 16, 54 & 817,302 \\
+\bottomrule
+\end{tabular}
+\end{center}
+At 32 KiB each layer fits whole, so there is nothing to choose: both give 551,402 cycles, but only the
+conv\_acc model predicts them.
+
+\newpage
+\Paste
+Replace the \texttt{TODO(B3)} block in \texttt{def\_transfer\_cost} with:
+\snippet{B3_transfer.py}
+and the \texttt{TODO(B3)} block in \texttt{def\_innermost\_loops\_cost} with:
+\snippet{B3_compute.py}
+
+\Explain
+Example: the conv2 input tile of the row-tile figure (4 KiB L1).
+\begin{itemize}
+  \item \texttt{def\_transfer\_cost} \Ln{3} one cost per operand: \texttt{I} input, \texttt{W} weights, \texttt{O} output.
+  \begin{itemize}
+    \item \Ln{4--5} ZigZag gives each operand's dimensions (\texttt{I}: \texttt{B, C, IY, IX}) and their sizes per
+          memory level, e.g.\ \texttt{IY: [6, 16]}: 6 rows in L1, 16 in the whole tensor.
+    \item \Ln{6--7} \texttt{tile = [1, 8, 6, 16]} in \texttt{CONV\_ACC\_L1}, \texttt{full = [1, 8, 16, 16]} in \texttt{XHEEP\_L2}.
+    \item \Ln{8} The given \texttt{dma\_cycles} mirrors the C hook \texttt{conv\_acc\_match\_transfer}: whole rows
+          merge into one 2D transfer of 192 words: $160 + 192 = 352$ cycles.
+  \end{itemize}
+  \item \texttt{def\_innermost\_loops\_cost} \Ln{2--3} sizes of the tile in L1: \texttt{OY, OX, K} of the output, \texttt{C}
+        of the weights. \Ln{4} the card's formula: $4 \cdot 16 \cdot \lceil 8/4 \rceil \cdot (9\cdot8+4) + 2 = 9{,}730$,
+        exactly what the conv\_acc run log measures for that tile. \Ln{5} $+\,870$ for the CPU: registers, start,
+        done interrupt.
+\end{itemize}
+
+\TaskCheck
+\begin{term}
+✅ check-B3: the cost model gives conv_acc's measured cycles (6 checks)
+\end{term}
+
+\Expected
+Compile only (no simulation) and read MATCH's predictions:
+\begin{term}
+make match-compile MATCH_TARGET=xheep_conv_acc
+grep -o "expected latency [0-9.]*" build/logs/match-compile.log
+expected latency 10838.0
+expected latency 83252.0
+expected latency 42580.0
+\end{term}
+The B2 run measured 10,759\,/\,83,140\,/\,42,468: within 1\%. With the stubs: $9.8\times10^{10}$,
+$4.0\times10^{14}$, $5.0\times10^{13}$.
+
+\Experiment
+Make MATCH guess the transfers again: in \texttt{def\_transfer\_cost}, replace your lines with the stub line
+\texttt{return super().def\_transfer\_cost()} (MATCH's generic estimate). Keep your run cost. Run at 4 KiB:
+\begin{term}
+make match-run MATCH_TARGET=xheep_conv_acc CONV_ACC_L1_KB=4
+\end{term}
+\emph{Predict first}: row or column tiles for conv2? More or fewer than B2's 54 DMA transfers?
+\begin{term}
+[tvmgen_tiny_cnn_match_main_1]    142957
+[conv_acc] run 5: C=8 16x6 K=8 pad=3 cycles=9730
+[conv_acc] DMA: 194 transactions, 10680 data units, 41302 cycles; CPU copies: 0 bytes, 0 cycles
+[CHECK] PASS: output == golden (10 values)
+\end{term}
+Column tiles (16$\times$6): same 9,730 cycles per run, but 194 transfers; conv2 takes 142,957 cycles, not
+105,707, and MATCH predicted 101,264. Paste the snippet back and run \texttt{make check-B3}.
