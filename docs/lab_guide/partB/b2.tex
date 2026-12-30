@@ -1,0 +1,121 @@
+% B2. Snippets: handson/snippets/B2_memories.py, B2_mapping.py (printed from the files). Outputs (30 Dec 2026,
+% dev container, after handson/snippets.py apply B1 B2): make check-B2; make match-run MATCH_TARGET=xheep_conv_acc
+% (551,402 cycles, 3 runs) and the same with CONV_ACC_L1_KB=4 (817,302 cycles, 16 runs); B2 gap open:
+% 5,837,802 cycles, 0 runs. Spatial-mapping example (29 Dec): 4 KiB with ("K",1) -> 817,802 cycles, PASS.
+% Byte counts: MATCH budgets the conv output as int32 (out_dtype) and the scale/bias constants whole.
+\task{B2}{Where tiles live, and how the PEs share the work}{match\_target/conv\_acc/module.py}{12 min}
+
+\Goal
+Describe conv\_acc's memory and its parallelism to MATCH. After B2 the three convs of the model really
+run on conv\_acc.
+
+\Background
+\textbf{1. Memories: an abstract model, not real ``L1/L2''.}
+MATCH only needs to know \emph{where tensors live while the accelerator runs}. It sees a list of memory
+levels: the host memory (X-HEEP SRAM, called \texttt{XHEEP\_L2}, declared by the target in Part A) and
+the levels of each module, lowest first. conv\_acc reads and writes only its private SRAM (\tref{B0}),
+so that is its one level: \texttt{CONV\_ACC\_L1}. With this list MATCH writes, for every offloaded layer:
+\par{\centering
+\begin{tikzpicture}[font=\footnotesize, mem/.style={draw,rounded corners,align=center,minimum width=40mm,inner sep=4pt},
+                    >=Stealth]
+  \node[mem,fill=gray!10] (l2) {\texttt{XHEEP\_L2}: X-HEEP SRAM\\whole tensors (target, Part A)};
+  \node[mem,fill=heep!15,below=7mm of l2] (l1) {\texttt{CONV\_ACC\_L1}: 32 KiB in conv\_acc\\one tile per tensor (\textbf{you, B2})};
+  \node[draw,rounded corners,right=4mm of l1,align=center,inner sep=4pt] (pe) {conv\_acc\\4 PEs};
+  \draw[->] ([xshift=-6mm]l2.south) -- node[left,font=\scriptsize]{DMA: load I, W} ([xshift=-6mm]l1.north);
+  \draw[<-] ([xshift=6mm]l2.south) -- node[right,font=\scriptsize]{store O} ([xshift=6mm]l1.north);
+  \draw[<->] (l1) -- (pe);
+  \node[right=12mm of l2,align=left,font=\footnotesize\ttfamily,anchor=west] {%
+    for each tile:\\
+    \ \ load I, W tiles\ \ (L2$\to$L1)\\
+    \ \ compute\_tile\ \ \ \ (conv\_acc)\\
+    \ \ store O tile\ \ \ \ (L1$\to$L2)};
+\end{tikzpicture}\par}
+MATCH (with ZigZag) chooses the tile sizes so that one tile of every tensor fits in \texttt{CONV\_ACC\_L1}
+at the same time. Example, conv2 of the model (C=8, 16$\times$16, K=16). MATCH counts the output with the
+conv's int32 result (4\,B per value) and the scale/bias constants whole:
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+L1 size, tile chosen & input (1\,B) & weights (1\,B) & output (4\,B) & scale+bias & total \\
+\midrule
+32 KiB: whole layer; 1 run               & 2,048 & 1,152 & 16,384 & 128 & 19,712\,B \,\faCheck \\
+4 KiB: tile of 6 rows, K=8; 8 runs & 768 & 576 & 2,048 & 128 & 3,520\,B \,\faCheck \\
+\bottomrule
+\end{tabular}
+\end{center}
+At 4 KiB the whole layer (19,712\,B) does not fit, so MATCH cuts it and the C code loops over 8 tiles.
+You will see this happen in the experiment at the end of the task.
+
+\textbf{2. Spatial mapping: which loop the PEs unroll.}
+A conv is a loop nest. conv\_acc's 4 PEs each compute a different output channel, so the \texttt{K}
+loop advances 4 at a time and its 4 iterations run in parallel:
+\begin{pycode}
+for k in range(0, K, 4):            # ("K", 4): one step = 4 output channels, one per PE
+    for oy, ox in output pixels:    #           OY, OX
+        for c, fy, fx in C x 3 x 3: #           C, FY, FX (the 9C MACs per pixel in the card)
+            out[k:k+4][oy][ox] += w[k:k+4][c][fy][fx] * in[c][oy+fy][ox+fx]   # 4 PEs at once
+\end{pycode}
+ZigZag uses this to count compute steps and to prefer tiles that keep all PEs busy. A wrong mapping
+still compiles and still gives the right output, only a worse schedule. Real 4 KiB runs, conv2:
+\texttt{("K", 4)} gives tiles of 6 rows $\times$ K=8, 817,302 cycles in total; \texttt{("K", 1)} gives
+9 rows $\times$ K=4, more DMA data, 817,802 cycles. That is why \texttt{make check-B2} inspects the Python objects instead of the output.
+
+\newpage
+\Paste
+Replace the \texttt{TODO(B2)} block in \texttt{module\_memories} with:
+\snippet{B2_memories.py}
+and the \texttt{TODO(B2)} block in \texttt{zigzag\_optimal\_spatial\_mapping\_def} with:
+\snippet{B2_mapping.py}
+
+\Explain
+\begin{itemize}
+  \item \texttt{module\_memories} \Ln{2} One \texttt{MemoryInst} per memory level of conv\_acc (lowest
+        first); it has one, its private SRAM.
+  \begin{itemize}
+    \item \texttt{name}: a contract with the C runtime. MATCH generates a \texttt{CONV\_ACC\_L1} macro and gets the
+          address from \texttt{conv\_acc\_match\_l1\_base()} (\texttt{mem\_apis\_def}, below in the file).
+    \item \texttt{k\_bytes}: the size MATCH plans with, in KiB: 32, unless \texttt{CONV\_ACC\_L1\_KB} says otherwise.
+    \item \texttt{sw\_controlled=True}: a scratchpad that software fills with the DMA, not a cache.
+    \item \texttt{XHEEP\_L2} is not listed: it is the host's memory, declared by the target in Part A.
+  \end{itemize}
+  \item \texttt{zigzag\_optimal\_spatial\_mapping\_def} \Ln{2} \texttt{("K", CONV\_ACC\_PE)}: the PE array unrolls
+        the \texttt{K} loop 4 times, one output channel per PE (the loop nest on the previous page).
+\end{itemize}
+
+\TaskCheck
+\begin{term}
+✅ check-B2: MATCH sees conv_acc's L1 and its 4 PEs (12 checks)
+\end{term}
+
+\Expected
+Run the VS Code task \textbf{MATCH: compile + run with conv\_acc}, or in the terminal:
+\begin{term}
+make match-run MATCH_TARGET=xheep_conv_acc
+\end{term}
+The three convs are now \texttt{match\_main} nodes, each one conv\_acc run (each layer fits in 32 KiB):
+\begin{term}
+[tvmgen_tiny_cnn_match_main_0]    10759
+[tvmgen_tiny_cnn_match_main_1]    83140
+[tvmgen_tiny_cnn_match_main_2]    42468
+[conv_acc] 3 runs, 122374 accelerator cycles, 0 errors
+[CHECK] PASS: output == golden (10 values)
+\end{term}
+On the CPU (before B2) they took 257,995\,/\,3,393,830\,/\,1,690,558 cycles; the whole run drops from
+5,837,802 to 551,402 cycles (10.6$\times$).
+
+\Experiment
+Tell MATCH that conv\_acc has only 4 KiB of L1 (the hardware keeps its 32 KiB):
+\begin{term}
+make match-run MATCH_TARGET=xheep_conv_acc CONV_ACC_L1_KB=4
+\end{term}
+\emph{Predict first}: how many runs for conv2, with which tiles (table on the previous page)? Correct output?
+Faster or slower, and why?
+\begin{term}
+[conv_acc] run 5: C=8 6x16 K=8 pad=c cycles=9730
+[conv_acc] 16 runs, 122400 accelerator cycles, 0 errors
+[conv_acc] DMA: 54 transactions, 6192 data units, 14754 cycles; CPU copies: 0 bytes, 0 cycles
+[CHECK] PASS: output == golden (10 values)
+\end{term}
+Same output, same accelerator work, but 16 runs instead of 3 and 54 DMA transfers instead of 15: 817,302 cycles.
+B3 teaches MATCH what those transfers and runs cost.

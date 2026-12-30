@@ -14,8 +14,21 @@
 % TODO: pull the image, Reopen in Container, make mcu-gen verilator-build, the VS Code tasks.
 \textit{To be written.}
 
-Solutions are in the \texttt{solutions} branch, and \texttt{make checkpoint-<task>} uses them if you get
-stuck. Try first: each task is a few lines.
+\subsection*{How each task works}
+Every task adds a few lines to a real file of the MATCH target. The lines are given: this guide
+explains what they mean and why the hardware needs them.
+\begin{enumerate}
+  \item Open the snippet named on the task page, e.g.\ \texttt{handson/snippets/B2\_memories.py}, and copy all
+        of it (\texttt{Ctrl+A}, \texttt{Ctrl+C}). Copy from VS Code, not from this PDF: a PDF loses
+        Python's indentation.
+  \item In the file to edit, find the \texttt{TODO(<task>)} block (VS Code's search, or the TODO list).
+        Select it as whole lines, from the \texttt{\# TODO} line down to the stub line under it
+        (\texttt{Ctrl+L} selects a line, press it again to extend), and paste.
+  \item Run \texttt{make check-<task>}. It prints \faCheck, or what is wrong and where.
+\end{enumerate}
+The \textbf{Experiment} at the end of each task asks you to predict what a change does before you run it:
+that is where the ideas sink in. If something breaks, \texttt{make checkpoint-<next task>} puts back
+the correct files of all earlier tasks (yours are kept under \texttt{build/checkpoint-backup/}).
 
 \section{Concepts}
 % TODO: X-HEEP memory map, MATCH pieces (target, ExecModule, patterns, memories, cost model, hooks).
@@ -24,8 +37,9 @@ stuck. Try first: each task is a few lines.
 \section{Part A: X-HEEP as a MATCH target (CPU only)}
 \textit{To be written.}
 
-\section{Part B: adding conv\_acc}
+\partsection{Part B: adding conv\_acc}
 \input{partB/b0_card}
 \input{partB/b1}
+\input{partB/b2}
 
 \end{document}

@@ -96,13 +96,21 @@ Phase 3 (end-to-end CPU-only flow) is the main technical risk; tackle it first.
 ## Phase 6 — Teaching material (Weeks 3–4)
 Format and task list: see "Hands-on format" in CLAUDE.md.
 - [ ] Lab guide skeleton + concepts section (can start now, before the code is final)
-      Skeleton done (LaTeX, docs/lab_guide, `make lab-guide`); concepts not yet. Pages done: B0 (conv_acc card), B1;
-      `lab-guide-page` skill written
+      Skeleton done (LaTeX, docs/lab_guide, `make lab-guide`); concepts not yet. Pages done: B0 (conv_acc card), B1, B2
+      (2 pages, worked example), tutorial layout; Setup has "How each task works"; `lab-guide-page` skill written
 - [x] `solutions` branch = the working code from Phases 3–4 (created 29 Dec 2026 at 90abcff; push both branches)
 - [ ] `main`: cut the gaps (`TODO(A1)`…`TODO(B4)`), 3–15 lines each, with hints and § references
+      **30 Dec 2026: format changed to a tutorial** (user decision): each gap is a paste block naming a snippet
+      in `handson/snippets/`; the lab guide prints the snippet, explains it line by line and adds a
+      predict-then-run experiment. `make check-snippets`: main + snippets == solutions (cherry-pick, no merges).
+      B1 and B2 converted and verified (pasted: check-B1/B2 ✅, 551,402 cycles; 4 KiB experiment 817,302).
       (after the first gap: create the `cut-gap` skill; after the first task page: the `lab-guide-page` skill)
       Done: B1 (`patterns.py`; check-B1 fails on main with hints, passes on solutions and after checkpoint-B2;
-      main still runs end to end, 551,402 cycles PASS); `cut-gap` skill written
+      main still runs end to end, 551,402 cycles PASS); `cut-gap` skill written.
+      B2 (`module.py`: memory + spatial mapping; check-B2 = unit test `test_module.py`, because a wrong
+      mapping still runs and passes). With the B2 gap main runs everything on the CPU (5,837,802 cycles, PASS;
+      `conv_acc_match.c` now builds without `CONV_ACC_L1`); after checkpoint-B3: 551,402 cycles PASS;
+      check-all (B1 B2) passes on solutions
 - [ ] `make check-<task>` for every task, with actionable messages; `make check-all` passes on `solutions`
 - [ ] `make checkpoint-<task>` for every task
 - [ ] Lab guide: one page per task (goal, file, background, what to fill, hints, expected output, check),

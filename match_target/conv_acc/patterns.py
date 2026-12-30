@@ -42,17 +42,9 @@ def conv_acc_supports(node):
     if _shape(inp)[0] != 1:
         return False
 
-    # TODO(B1): reject the conv layers conv_acc cannot run (lab guide §B1, conv_acc card §B0).
-    # Return False unless all of these hold:
-    #   - the kernel is 3x3
-    #   - stride 1 and no dilation, in both directions
-    #   - padding 0 or 1 on each side
-    #   - k is a multiple of CONV_ACC_PE (the PEs compute 4 output channels at a time)
-    # Hints: the attributes are lists of TVM integers: compare [int(v) for v in a.kernel_size].
-    #        a.padding has 4 values (top, left, bottom, right). print(a) shows them all.
-    # Shape (not the answer):
-    #   if <condition on a.something>:
-    #       return False
+    # TODO(B1): paste handson/snippets/B1_checks.py here, replacing this block (lab guide §B1).
+    # It rejects the conv layers conv_acc cannot run: kernel, stride, padding, output channels.
+    pass  # stub: every conv passes
 
     if node.attrs.dtype not in ("uint8", "int8"):
         return False

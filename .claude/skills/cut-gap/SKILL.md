@@ -1,50 +1,64 @@
 ---
 name: cut-gap
-description: Turn a piece of working code into a hands-on gap TODO(<task>) on main, keeping the solutions branch complete, with make check-<task> and make checkpoint-<task> working. Use when cutting a task (A1..B4) of the hands-on.
+description: Turn a piece of working code into a hands-on paste block TODO(<task>) on main with its snippet in handson/snippets/, keeping the solutions branch = main + snippets, with make check-<task> and make checkpoint-<task> working. Use when cutting a task (A1..B4) of the hands-on.
 ---
 
-# Cut a hands-on gap
+# Cut a hands-on task (tutorial format)
 
-Done for real first with B1 (29 Dec 2026, `match_target/conv_acc/patterns.py`). Format rules: CLAUDE.md
-"Hands-on format". Branches: `solutions` = complete code; `main` = solutions + one commit per cut gap.
-Any change to given code goes to `solutions` first, then `git merge solutions` into `main`.
+Done for real with B1 and B2 (29–30 Dec 2026). Since 30 Dec the hands-on is a **tutorial**, not a guessing
+exercise (user decision): participants paste a given snippet and the lab guide explains it line by line,
+then an experiment asks them to predict-then-run. Python copied from a PDF loses its indentation (tested
+with pdftotext), so snippets live as files in `handson/snippets/` and the PDF prints those same files.
+
+Invariant: **`main`'s files + snippets pasted == `solutions`** (`make check-snippets` on main).
+Any change to given code: commit on `main`, then `git cherry-pick` it onto `solutions` (no merges).
 
 ## 0. Preconditions
-- Working tree clean, on `main`; `solutions` exists (`git branch -v`). If not: the user commits, then
-  `git branch solutions` at that commit (no commit by Claude).
-- The task has a line in `handson/tasks.txt` (`<task> <file>` or `<task> -`).
+- On `main`; `solutions` exists (`git branch -v`). The task has a line in `handson/tasks.txt`.
 
 ## 1. Check first (on the complete code)
-- Add a `<task>)` case to `handson/check.sh`: run a test, print `✅ check-<task>: ...` or
-  `❌ check-<task>: ...` plus one actionable hint per failure; detect Python errors (`fail_python`).
-  Prefer an existing test (B1 reuses `match_target/conv_acc/test_patterns.py`; each case carries its hint).
-- Add the task to `HANDSON_CHECKS` in the Makefile.
-- `make check-<task>` must pass on the complete code. Mutate the lines you will cut (copy the file
-  to the scratchpad first), confirm each mutation gives a specific hint, restore, re-run: ✅.
-- These infrastructure changes go to both branches: the user commits them on main *before*
-  `solutions` moves (or commit on solutions and merge into main).
+- Add a `<task>)` case to `handson/check.sh` using `run_cases <module> <header> <ok msg> <fail msg> <unit>`:
+  the test prints the header, then `OK ...` / `FAIL ...` + `     hint: ...` lines; Python errors (also
+  IndentationError from a bad paste) go to `fail_python`. Add the task to `HANDSON_CHECKS` in the Makefile.
+- Try the wrong answers end to end first: if they still compile, run and PASS (B2: wrong spatial mapping =
+  only a slower schedule), the check must be a unit test on the Python objects (B2: `test_module.py`).
+- Mutate the lines you will cut (copy the file to the scratchpad first): each mutation gives a specific
+  hint. Keep one mutation's real output for the page's Experiment (B1: drop the padding lines → 1 FAIL).
 
-## 2. Cut the gap (main only)
-- Remove 3–15 lines that carry the idea being taught; keep everything else given (put the
-  given checks/lines *above* the gap as the style example).
-- Replace them with a comment block:
-  `# TODO(<task>): <what to write> (lab guide §<task>, other § refs)`, the conditions/values to
-  express in words, `Hints:` (API traps, e.g. a.padding has 4 values; `print(a)`), and
-  `Shape (not the answer):` with a commented-out skeleton. Same marker in C (`// TODO(<task>)`).
-- Never the answer, not even in the hint text.
+## 2. Cut (main)
+- Snippet `handson/snippets/<task>_<what>.py`: the exact lines, with their indentation in the target file,
+  ending with a newline; first line a short comment saying what the block is. 2–10 lines.
+- In the file, replace those lines with a paste block (parsed by `handson/snippets.py`):
+  ```
+  # TODO(<task>): paste handson/snippets/<task>_<what>.py here, replacing this block (lab guide §<task>).
+  # <one line: what the block does>
+  <stub line>  # stub: <what happens without it>
+  ```
+  The block ends at the first non-comment line (the stub). The stub must keep `main` building and running
+  (B1 `pass`, B2 `return []` / `return None`). C code that uses names MATCH generates from the cut Python
+  (B2: `CONV_ACC_L1` from `module_memories()`) needs a guard in the given C (`#ifndef` + `#pragma message`
+  naming the task). Same marker in C (`// TODO(<task>): paste ...`) if a C task comes.
 
 ## 3. Verify (all must hold)
-- `make check-<task>` on main: ❌ with the expected hints (exit ≠ 0).
-- main still builds and runs end to end in the container, same cycles as before when the gap does
-  not affect the default model (B1: `make match-run MATCH_TARGET=xheep_conv_acc` → 551,402, PASS).
-  Run it in the dev container (`docker exec -u heep -w /workspace/heepmatch <id> bash -lc '...'`):
-  a native shell needs `RISCV_XHEEP` set, otherwise `make app` fails in CMake.
-- `make checkpoint-<next task>` restores the file from `solutions`, backs up the participant's
-  version under `build/checkpoint-backup/`, and then `make check-<task>` is ✅;
-  `git diff --quiet solutions -- <file>` confirms. Put the gap back afterwards (copy from scratchpad).
-- On `solutions` (`git stash`/worktree or after the user commits): `make check-all` ✅.
+- `make check-<task>` on main: ❌ with the expected hints.
+- `python3 handson/snippets.py apply <earlier tasks> <task>` (what a participant does), then
+  `make check-<task>` ✅ and the run in the dev container gives the reference cycles
+  (`docker exec -u heep -w /workspace/heepmatch <id> bash -lc 'make match-run MATCH_TARGET=xheep_conv_acc'`
+  → 551,402, PASS; a native shell needs `RISCV_XHEEP` or `make app` fails in CMake). Keep the UART for the page.
+- main with the gap still runs end to end (B2 gap: everything on the CPU, 5,837,802 cycles, PASS).
+- Put the gap files back (scratchpad copies).
+- After the user's commits (or in a throwaway clone): `make check-snippets` ✅ on main; `make check-all` ✅ on
+  solutions (in a worktree/clone: `MATCH_VENV=<main>/build/match-venv MATCH_DIR=<main>/third_party/match`);
+  `make checkpoint-<next>` gives files equal to solutions.
 
-## 4. Hand over
-- The user commits the cut on main ("Cut gap <task>"). Do not commit.
-- Update docs/PLAN.md only when verified; the lab-guide page for the task (skill `lab-guide-page`,
-  once it exists) takes its expected output from these real runs.
+## 4. Hand over (the user commits; test the sequence in a throwaway clone first)
+```
+git add <infra: check.sh, snippets.py, handson/snippets/, Makefile, tests, given-code fixes>
+git commit -m "..."                                                        # main
+git add -A && git commit -m "Task <task>: paste block; lab guide <task>"   # main
+git checkout solutions && git cherry-pick main~1
+git checkout main -- <task files> && python3 handson/snippets.py apply <all tasks so far>
+git commit -am "solutions = main + snippets"
+git checkout main && make check-snippets
+```
+- Update docs/PLAN.md only when verified; then the page (skill `lab-guide-page`).

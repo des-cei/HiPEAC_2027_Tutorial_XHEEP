@@ -26,12 +26,14 @@ class ConvAcc(ExecModule):
         return conv_acc_patterns()
 
     def module_memories(self):
-        # lowest level first; the level above (XHEEP_L2) is the host memory
-        return [MemoryInst(name="CONV_ACC_L1", k_bytes=self.l1_kb, sw_controlled=True)]
+        # TODO(B2): paste handson/snippets/B2_memories.py here, replacing this block (lab guide §B2).
+        # It declares where conv_acc's tiles live while it runs.
+        return []  # stub: no memory, so MATCH offloads nothing
 
     def zigzag_optimal_spatial_mapping_def(self, match_node=None, pattern_name="conv2d_u8"):
-        # 4 PEs, each one output channel
-        return [("K", CONV_ACC_PE)]
+        # TODO(B2): paste handson/snippets/B2_mapping.py here, replacing this block (lab guide §B2).
+        # It tells ZigZag which loop conv_acc's PEs compute in parallel.
+        return None  # stub: MATCH falls back to [("K", 1)], no parallelism
 
     def zigzag_cost_model(self):
         return ConvAccCostModel

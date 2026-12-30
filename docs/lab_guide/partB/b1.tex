@@ -1,16 +1,16 @@
-% B1. Snippet: match_target/conv_acc/patterns.py on main (lines 34-50, shortened).
-% Expected outputs: make check-B1 on main / solutions, and the UART of make match-run
-% MATCH_TARGET=xheep_conv_acc (29 Dec 2026, 551,402 cycles).
+% B1. Snippet: handson/snippets/B1_checks.py (printed from the file). Outputs (30 Dec 2026): make check-B1
+% after pasting (handson/snippets.py apply B1); experiment = snippet without lines 6-7; app build note with
+% the B2 gap still open (run PASS, 0 conv_acc runs). The offloaded run is shown on the B2 page.
 \task{B1}{Which layers go to conv\_acc}{match\_target/conv\_acc/patterns.py}{10 min}
 
 \Goal
-Tell MATCH which conv layers conv\_acc can run. The rest stay on the CPU.
+Tell MATCH which conv layers conv\_acc can run. Every other layer stays on the CPU.
 
 \Background
-MATCH finds candidate subgraphs with a \emph{pattern}: the chain of Relay ops a quantized conv layer
-becomes. The pattern is given. A chain that matches is offloaded only if the pattern's
-\emph{checks} (\texttt{conv\_acc\_supports}) also return \texttt{True}: that is where the card's limits
-(\tref{B0}) go.
+MATCH finds candidate subgraphs with a \emph{pattern}: the chain of Relay ops that a quantized conv layer
+becomes. A chain that matches is offloaded only if the pattern's \emph{checks}
+(\texttt{conv\_acc\_supports}) also return \texttt{True}. The pattern is given; the checks are where the
+hardware limits of the card (\tref{B0}) become compiler rules.
 \par{\centering
 \begin{tikzpicture}[font=\footnotesize\ttfamily, op/.style={draw,rounded corners,inner sep=3pt,fill=white},
                     node distance=3mm, >=Stealth]
@@ -20,48 +20,42 @@ becomes. The pattern is given. A chain that matches is offloaded only if the pat
   \node[draw=heep,dashed,rounded corners,fit=(c)(o),inner sep=4pt,
         label={[font=\footnotesize\rmfamily]below:pattern matched + checks pass $\Rightarrow$ conv\_acc}] {};
 \end{tikzpicture}\par}
-The checks get the conv's attributes as \texttt{a} (TVM's \texttt{Conv2DAttrs}). The given checks
-(groups, layout, data types) show the style.
+The checks read the conv's attributes \texttt{a} (TVM's \texttt{Conv2DAttrs}) and \texttt{k} (output channels).
+The checks above the \texttt{TODO(B1)} are given: groups, layouts, data types, batch 1.
 
-\Fill
-At the \texttt{TODO(B1)}, add the checks that return \texttt{False} unless conv\_acc can run the layer:
-\begin{pycode}
-    a = conv.attrs  # Conv2DAttrs of the conv
-    k = _shape(wgt)[0]  # output channels (weights are OIHW)
-    if int(a.groups) != 1 or a.data_layout != "NCHW" or a.kernel_layout != "OIHW":
-        return False
-    ...
-    # TODO(B1): reject the conv layers conv_acc cannot run (lab guide §B1, conv_acc card §B0).
-    # Return False unless all of these hold:
-    #   - the kernel is 3x3
-    #   - stride 1 and no dilation, in both directions
-    #   - padding 0 or 1 on each side
-    #   - k is a multiple of CONV_ACC_PE (the PEs compute 4 output channels at a time)
-\end{pycode}
+\Paste
+Replace the \texttt{TODO(B1)} block in \texttt{conv\_acc\_supports} with:
+\snippet{B1_checks.py}
 
-\Hints
+\Explain
+Each \texttt{if} is one line of the card; \texttt{return False} keeps the layer on the CPU.
 \begin{itemize}
-  \item The attributes are lists of TVM integers: compare \texttt{[int(v) for v in a.kernel\_size]}.
-  \item \texttt{a.padding} has 4 values (top, left, bottom, right), and 0 is allowed too.
-  \item \texttt{print(a)} inside the function shows every attribute.
+  \item \Ln{2--3} conv\_acc has one fixed $3\times3$ window. TVM stores attributes as lists of TVM integers,
+        so \texttt{int(v)} turns them into Python numbers before comparing.
+  \item \Ln{4--5} The window moves one pixel at a time (stride 1) and reads neighbouring pixels (dilation 1).
+  \item \Ln{6--7} \texttt{a.padding} has 4 values: top, left, bottom, right. conv\_acc can add at most one row or
+        column of zeros on each side (the \texttt{pad=} flags in the run log), so every value must be 0 or 1.
+  \item \Ln{8--9} The 4 PEs each produce one output channel, and the weights are packed in groups of 4,
+        so $K$ must be a multiple of \texttt{CONV\_ACC\_PE}.
 \end{itemize}
-
-\Expected
-Compile with conv\_acc (task \textbf{MATCH: compile with conv\_acc}) and run the app: the three convs
-become \texttt{match\_main} nodes, run on conv\_acc; pooling and the dense layer stay on the CPU.
+Rejecting too much only costs speed; accepting too much gives wrong results. So
+\texttt{make check-B1} tests both directions, on 11 small conv layers:
 \begin{term}
-[tvmgen_tiny_cnn_match_main_0]    10759
-[tvmgen_tiny_cnn_match_main_1]    83140
-[tvmgen_tiny_cnn_fused_nn_max_pool2d]    30754
-...
-[CHECK] PASS: output == golden (10 values)
+✅ check-B1: conv_acc takes exactly the conv layers it can run (11 cases)
 \end{term}
 
-\TaskCheck
-\texttt{make check-B1} lists the layers that go to the wrong place, each with a hint, until all are right:
+\Expected
+No change yet: conv\_acc has no memory until B2, so every layer still runs on the CPU (output PASS), as
+\texttt{build/logs/app.log} says:
 \begin{term}
-❌ check-B1: 5 of 11 layers go to the wrong place
-   FAIL stride 2                         -> conv2d_u8 (expected CPU)
-        hint: conv_acc only does stride 1: check a.strides (and a.dilation)
-✅ check-B1: conv_acc takes exactly the conv layers it can run (11 cases)
+note: '#pragma message: conv_acc has no CONV_ACC_L1 memory (task B2): every layer runs on the CPU'
+\end{term}
+
+\Experiment
+Delete \Ln{6--7} (the padding rule) and run \texttt{make check-B1}. \emph{Predict first}: which of the 11 test
+layers goes to the wrong place, and what would conv\_acc compute for it? Then put the lines back.
+\begin{term}
+❌ check-B1: 1 of 11 layers go to the wrong place
+   FAIL padding 2                        -> conv2d_u8 (expected CPU)
+        hint: padding must be 0 or 1 on every side: check every value of a.padding
 \end{term}
