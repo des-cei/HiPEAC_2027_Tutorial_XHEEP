@@ -282,7 +282,7 @@ conv_acc-model-test:
 ## checkpoint-<task> solves every earlier task from the solutions branch, to start <task> from there;
 ## check-all runs every check (must pass on the solutions branch)
 ## check-snippets (organisers, on main): main's files + handson/snippets/ pasted == the solutions branch
-HANDSON_CHECKS = B1 B2
+HANDSON_CHECKS = B1 B2 B3
 .PHONY: check-all check-snippets
 check-snippets:
 	@python3 $(ROOT_DIR)/handson/snippets.py check
