@@ -17,6 +17,14 @@
 #include "hart.h"
 #include "timer_sdk.h"
 
+// MATCH defines CONV_ACC_L1 (the level index of conv_acc's L1) from ConvAcc.module_memories()
+// (task B2). Without it no layer can be offloaded and the hooks below are never called; keep the
+// app building so the model still runs on the CPU.
+#ifndef CONV_ACC_L1
+#pragma message("conv_acc has no CONV_ACC_L1 memory (task B2): every layer runs on the CPU")
+#define CONV_ACC_L1 0
+#endif
+
 // Tile of dimension d of tensor t at memory level m (MATCH keeps [mem][dim] per tensor)
 #define TILE(t, m, d) ((t)->tiles[(m) * (t)->num_dims + (d)])
 

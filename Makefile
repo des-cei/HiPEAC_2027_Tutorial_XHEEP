@@ -281,8 +281,11 @@ conv_acc-model-test:
 ## Hands-on tasks (handson/): check-<task> says whether a task is done (e.g. make check-B1);
 ## checkpoint-<task> solves every earlier task from the solutions branch, to start <task> from there;
 ## check-all runs every check (must pass on the solutions branch)
-HANDSON_CHECKS = B1
-.PHONY: check-all
+## check-snippets (organisers, on main): main's files + handson/snippets/ pasted == the solutions branch
+HANDSON_CHECKS = B1 B2
+.PHONY: check-all check-snippets
+check-snippets:
+	@python3 $(ROOT_DIR)/handson/snippets.py check
 check-%:
 	@$(ROOT_DIR)/handson/check.sh $*
 checkpoint-%:
