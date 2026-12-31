@@ -13,6 +13,10 @@ with pdftotext), so snippets live as files in `handson/snippets/` and the PDF pr
 Invariant: **`main`'s files + snippets pasted == `solutions`** (`make check-snippets` on main).
 Any change to given code: commit on `main`, then `git cherry-pick` it onto `solutions` (no merges).
 
+Run-only tasks (`<task> -` in tasks.txt, e.g. B4) have no snippet: their check reads the recorded runs
+(`make match-run` → `handson/report.py record`; `report.py check`), and they stay out of `HANDSON_CHECKS`
+(check-all must not need simulations).
+
 ## 0. Preconditions
 - On `main`; `solutions` exists (`git branch -v`). The task has a line in `handson/tasks.txt`.
 

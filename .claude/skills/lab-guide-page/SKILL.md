@@ -33,6 +33,10 @@ One page per task; two when the idea needs it (B2: page 1 = Background, `\newpag
 \Expected    "Run it": the command (term box, never a long \texttt) + real UART lines, "..." for cuts
 \Experiment  one change to make, "Predict first:" questions, then the real output and one sentence of why
 ```
+Run-only tasks (B4, A2): `\task{B4}{Title}{}{min}` (no file) → `\Goal` → `\Background` (2 lines) → `\Expected`
+(commands + real output, e.g. `make report`) → `\TaskCheck` → `\Discuss` (3–4 bold questions, each with an
+italic note answering it from the real numbers). In italic notes wrap code as `\textup{\texttt{...}}`
+(inconsolata has no italic: font warning).
 (`\Check` is taken by fontawesome5: the macro is `\TaskCheck`.)
 
 ## Content rules
