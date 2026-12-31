@@ -44,6 +44,17 @@ B2)
 B3)
     run_cases match_target.conv_acc.test_cost_model "conv_acc cost model checks:" \
         "the cost model gives conv_acc's measured cycles" "checks fail" checks ;;
+B4)  # runs, not code: the three recorded match-runs (handson/report.py)
+    python3 handson/report.py check >"$LOG" 2>&1
+    rc=$?
+    grep -aq "B4 runs:" "$LOG" || fail_python
+    if [ $rc -eq 0 ]; then
+        echo "✅ check-B4: CPU-only, conv_acc 32 KiB and 4 KiB runs recorded, all PASS: see make report"
+    else
+        echo "❌ check-B4: $(grep -ac '^FAIL' "$LOG") of 3 runs missing or wrong"
+        grep -a -A1 '^FAIL' "$LOG" | grep -av '^--' | sed 's/^/   /'
+    fi
+    exit $rc ;;
 *)
     echo "check-$TASK: no check for this task yet"; exit 2 ;;
 esac

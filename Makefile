@@ -243,11 +243,17 @@ model:
 match-compile:
 	@bash -c '$(MATCH_ENV) $(LOGRUN) match-compile python3 -m match_target.compile --model $(MODEL) --target $(MATCH_TARGET)'
 
-## match-compile + build the app + run it in Verilator (output checked against the golden output)
-.PHONY: match-run
+## match-compile + build the app + run it in Verilator (output checked against the golden output);
+## the run is recorded for make report (handson/report.py)
+.PHONY: match-run report
 match-run: match-compile
 	@$(MAKE) --no-print-directory app PROJECT=$(MATCH_APP)
 	@$(MAKE) --no-print-directory verilator-run
+	@python3 $(ROOT_DIR)/handson/report.py record $(MATCH_TARGET) $(CONV_ACC_L1_KB)
+
+## Per-layer cycles of every recorded match-run, measured vs MATCH predicted, and the speedup (task B4)
+report:
+	@python3 $(ROOT_DIR)/handson/report.py show
 
 ## Reference MATCH apps committed under sw/applications/solutions/ (see its README.md).
 ## match-solutions regenerates them; match-solution-run SOLUTION=<app> builds + simulates one.
@@ -280,7 +286,7 @@ conv_acc-model-test:
 
 ## Hands-on tasks (handson/): check-<task> says whether a task is done (e.g. make check-B1);
 ## checkpoint-<task> solves every earlier task from the solutions branch, to start <task> from there;
-## check-all runs every check (must pass on the solutions branch)
+## check-all runs every static check (must pass on the solutions branch; check-B4 needs simulations, not in it)
 ## check-snippets (organisers, on main): main's files + handson/snippets/ pasted == the solutions branch
 HANDSON_CHECKS = B1 B2 B3
 .PHONY: check-all check-snippets

@@ -36,16 +36,18 @@ statistics counters in `sw/match_runtime/conv_acc_match.c` (timer reads around e
 
 | Layer | CPU only | conv_acc, L1 32 KiB: measured / ZigZag | conv_acc runs (accel. CYCLES) | L1 4 KiB: measured / ZigZag | runs |
 |---|---:|---:|---|---:|---|
-| conv1 | 257,994 | **10,759** / 10,838 (+0.7%) | 1 (6,658) | 19,562 / 19,480 (−0.4%) | 4 × OY tiles |
-| conv2 | 3,393,829 | **83,140** / 83,252 (+0.1%) | 1 (77,826) | 105,707 / 105,104 (−0.6%) | 8 (2 K × 4 OY) |
-| maxpool | 65,368 | 30,754 | CPU | 30,753 | CPU |
-| conv3 | 1,690,556 | **42,468** / 42,580 (+0.3%) | 1 (37,890) | 51,846 / 51,904 (+0.1%) | 4 × K tiles |
-| maxpool | 16,737 | 8,534 | CPU | 8,532 | CPU |
-| fc | 31,432 | 31,433 | CPU | 31,431 | CPU |
-| **Sum of layers** | **5,460,129** | **207,088 (26.4×)** | | **247,831 (22.0×)** | |
+| conv1 | 257,995 | **10,759** / 10,838 (+0.7%) | 1 (6,658) | 19,562 / 19,480 (−0.4%) | 4 × OY tiles |
+| conv2 | 3,393,830 | **83,140** / 83,252 (+0.1%) | 1 (77,826) | 105,707 / 105,104 (−0.6%) | 8 (2 K × 4 OY) |
+| maxpool | 65,369 | 30,754 | CPU | 30,753 | CPU |
+| conv3 | 1,690,557 | **42,468** / 42,580 (+0.3%) | 1 (37,890) | 51,846 / 51,904 (+0.1%) | 4 × K tiles |
+| maxpool | 16,738 | 8,534 | CPU | 8,532 | CPU |
+| fc | 31,433 | 31,433 | CPU | 31,431 | CPU |
+| **Sum of layers** | **5,460,137** | **207,088 (26.4×)** | | **247,831 (22.0×)** | |
 
+CPU-only column re-measured 30 Dec 2026 (`make report`): every layer +1 cycle vs the Part A table above
+(layout transforms 4,215), same 5,752,302 total.
 Per conv layer, 32 KiB: conv1 24×, conv2 41×, conv3 40× faster than the CPU. The CPU-only build has two
-layout transforms (4,213 cycles) and NCHWc maxpools; with conv_acc the graph stays NCHW (pools are faster).
+layout transforms (4,215 cycles) and NCHWc maxpools; with conv_acc the graph stays NCHW (pools are faster).
 
 Where the time goes (hook counters, 32 KiB / 4 KiB): DMA 15 / 54 transactions, 5,992 / 14,754 cycles;
 conv_acc runs 125,005 / 136,183 cycles of which 2,631 / 13,783 are CPU-side launch + interrupt
